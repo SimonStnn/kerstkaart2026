@@ -1,64 +1,40 @@
 # Kerstkaart 2026
 
-Digitale kerstkaart op **kerstkaart.stijnen.be**: een cadeautje dat opengaat, een kaart met wensen,
-en een formulier waarmee bezoekers een berichtje terugsturen.
-
-Volledig gratis te hosten op Cloudflare:
-
-| Onderdeel            | Cloudflare-product                | Gratis limiet (ruim voldoende) |
-|----------------------|-----------------------------------|--------------------------------|
-| Website (HTML/CSS/JS)| Workers Static Assets             | onbeperkt statische requests   |
-| `/api/berichten`     | Worker (`src/worker.js`)          | 100.000 requests/dag           |
-| Opslag berichten     | D1 (SQLite)                       | 5 GB, 100.000 writes/dag       |
-
-## Structuur
+Digitale kerstkaart op **kerstkaart.stijnen.be**, gehost op Cloudflare Pages (gratis).
 
 ```
-public/            statische site (index.html, style.css, app.js, berichten.html)
-src/worker.js      API: berichten opslaan, oplijsten en verwijderen
-migrations/        SQL voor de D1-database
-wrangler.jsonc     Cloudflare-configuratie
+public/                    de site (index.html, style.css, app.js)
+functions/api/berichten.js POST /api/berichten -> bewaart een bericht in D1
+schema.sql                 tabel voor de berichten
 ```
 
-## Eenmalige setup op Cloudflare
+## Setup op Cloudflare (eenmalig)
 
-1. **D1-database aanmaken** – Dashboard → *Storage & Databases* → *D1 SQL Database* → *Create*,
-   naam `kerstkaart`. Kopieer de *Database ID* en zet die in `wrangler.jsonc` (`database_id`). Commit + push.
-2. **Worker koppelen aan GitHub** – Dashboard → *Workers & Pages* → *Create* → *Import a repository* →
-   kies `SimonStnn/kerstkaart2026`.
-   - Build command: *(leeg laten)*
-   - Deploy command: `npm run deploy`  (past eerst de migraties toe, dan `wrangler deploy`)
-3. **Admin-token instellen** – Worker → *Settings* → *Variables and Secrets* → *Add* → type **Secret**,
-   naam `ADMIN_TOKEN`, waarde: een lang willekeurig wachtwoord.
-4. **Eigen domein** – zie hieronder.
+1. **D1-database** – *Storage & Databases → D1 → Create*, naam `kerstkaart`.
+   Open de database → *Console*, plak de inhoud van `schema.sql` en voer uit.
+2. **Pages-project** – *Workers & Pages → Create → Pages → Connect to Git* → `SimonStnn/kerstkaart2026`.
+   - Framework preset: *None*
+   - Build command: *(leeg)*
+   - Build output directory: `public`
+3. **D1 koppelen** – Pages-project → *Settings → Bindings → Add → D1 database*:
+   variabele `DB`, database `kerstkaart`. Daarna opnieuw deployen (*Deployments → Retry deployment*).
 
-Elke push naar `main` deployt daarna automatisch.
+Elke push naar `main` deployt automatisch.
 
-## Domein kerstkaart.stijnen.be
+## Domein (DNS bij OVH)
 
-- **stijnen.be staat al op Cloudflare (nameservers bij Cloudflare):** Worker → *Settings* →
-  *Domains & Routes* → *Add* → *Custom domain* → `kerstkaart.stijnen.be`. Cloudflare maakt het DNS-record
-  en het SSL-certificaat zelf aan; een handmatige CNAME is dan niet nodig.
-- **stijnen.be staat bij een andere DNS-provider:** een Worker heeft geen vast `*.workers.dev`-adres dat je
-  zomaar als CNAME kunt gebruiken met een eigen domein (Cloudflare levert dan geen certificaat voor
-  `kerstkaart.stijnen.be`). Opties: de zone naar Cloudflare verhuizen (gratis plan), of de site via
-  Cloudflare **Pages** draaien, waar een CNAME naar `<project>.pages.dev` wél ondersteund wordt.
+1. Pages-project → *Custom domains → Set up a custom domain* → `kerstkaart.stijnen.be`.
+2. In OVH (*Web Cloud → Domeinnamen → stijnen.be → DNS-zone → Record toevoegen*):
+   type **CNAME**, subdomein `kerstkaart`, doel `kerstkaart2026.pages.dev.`
+   (gebruik de `*.pages.dev`-naam die Cloudflare toont).
+3. Wacht tot Cloudflare het domein op *Active* zet (meestal enkele minuten).
+
+Doe stap 1 vóór stap 2, anders geeft Cloudflare een foutpagina.
 
 ## Berichten lezen
 
-Ga naar `/berichten.html` en geef het `ADMIN_TOKEN` in. Daar kan je berichten ook verwijderen.
+D1-database `kerstkaart` → *Console*:
 
-## Lokaal ontwikkelen (optioneel, vereist Node.js)
-
-```bash
-npm install
-echo ADMIN_TOKEN=test > .dev.vars
-npm run dev        # http://localhost:8787
+```sql
+SELECT * FROM berichten ORDER BY aangemaakt DESC;
 ```
-
-## Aanpassen
-
-- Tekst en ondertekening: `public/index.html`
-- Eigen foto i.p.v. de kerstboom: zet `public/foto.jpg` en vervang de `<svg>` in `<figure class="foto">`
-  door `<img src="/foto.jpg" alt="…">`.
-- Kleuren: CSS-variabelen bovenaan `public/style.css`.

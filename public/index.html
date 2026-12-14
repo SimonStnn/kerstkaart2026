@@ -5,85 +5,217 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kerstkaart 2026</title>
   <meta name="description" content="Een kerstkaartje voor jou.">
-  <meta property="og:title" content="Er staat een kerstkaartje voor je klaar 🎁">
-  <meta property="og:description" content="Open je kerstkaart en stuur een berichtje terug.">
-  <meta name="theme-color" content="#0f2a1f">
+  <meta property="og:title" content="Er staat een kerstkaartje voor je klaar 🎄">
+  <meta property="og:description" content="Veeg het raam schoon, pluk een wens uit de boom en stuur een kaartje terug.">
+  <meta name="theme-color" content="#14213d">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Caprasimo&display=swap">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <canvas id="sneeuw" aria-hidden="true"></canvas>
 
+  <button id="geluid" class="geluid" type="button" aria-pressed="true">Geluid aan</button>
+
   <main>
-    <!-- 1. Intro: het cadeautje -->
-    <section id="intro" class="scherm actief" aria-labelledby="intro-titel">
-      <h1 id="intro-titel">Een beetje <em>kerstmagie</em><br>voor jou.</h1>
-      <p class="sub">Er staat iets voor je klaar.</p>
-      <button id="open-knop" class="cadeau" type="button" aria-label="Open de kerstkaart">
-        <span class="cadeau-deksel"><span class="strik"></span></span>
-        <span class="cadeau-doos"></span>
-      </button>
-      <p class="hint">Klik om je kerstkaart te openen <span aria-hidden="true">→</span></p>
+    <!-- 1. Het raam met de kaart erachter -->
+    <section class="scene" aria-labelledby="titel">
+      <div class="raam" id="raam">
+        <div class="binnen" id="binnen" inert>
+          <div class="boom" id="boom">
+            <svg viewBox="0 0 300 380" aria-hidden="true">
+              <defs>
+                <!-- de lamp staat rechtsboven: de rechterkant van de boom vangt meer licht -->
+                <linearGradient id="naald" x1="0" x2="1">
+                  <stop offset="0" stop-color="#0f3f2d"/><stop offset=".55" stop-color="#1d6a4c"/><stop offset="1" stop-color="#3a9468"/>
+                </linearGradient>
+                <linearGradient id="laag-licht" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="stam" x1="0" x2="1">
+                  <stop offset="0" stop-color="#3b2216"/><stop offset="1" stop-color="#6e4630"/>
+                </linearGradient>
+                <linearGradient id="goud" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#e9b84f"/><stop offset="1" stop-color="#a8721f"/>
+                </linearGradient>
+                <radialGradient id="gloed">
+                  <stop offset="0" stop-color="#ffc25e" stop-opacity=".55"/><stop offset="1" stop-color="#ffc25e" stop-opacity="0"/>
+                </radialGradient>
+                <path id="laag1" d="M150 36 Q132.6 92.4 92.0 130 Q106.5 138 121.0 130 Q135.5 138 150.0 130 Q164.5 138 179.0 130 Q193.5 138 208.0 130 Q167.4 92.4 150 36Z"/>
+                <path id="laag2" d="M150 88 Q124.8 164.2 66.0 215 Q82.8 225 99.6 215 Q116.4 225 133.2 215 Q150.0 225 166.8 215 Q183.6 225 200.4 215 Q217.2 225 234.0 215 Q175.2 164.2 150 88Z"/>
+                <path id="laag3" d="M150 165 Q115.8 258.0 36.0 320 Q55.0 331 74.0 320 Q93.0 331 112.0 320 Q131.0 331 150.0 320 Q169.0 331 188.0 320 Q207.0 331 226.0 320 Q245.0 331 264.0 320 Q184.2 258.0 150 165Z"/>
+                <clipPath id="knip2"><use href="#laag2"/></clipPath>
+                <clipPath id="knip3"><use href="#laag3"/></clipPath>
+              </defs>
+
+              <ellipse class="boom-gloed" cx="150" cy="210" rx="170" ry="190" fill="url(#gloed)"/>
+              <ellipse cx="150" cy="373" rx="128" ry="7" fill="#000" opacity=".35"/>
+              <rect x="138" y="318" width="24" height="40" rx="2" fill="url(#stam)"/>
+
+              <use href="#laag3" fill="url(#naald)"/>
+              <use href="#laag3" fill="url(#laag-licht)"/>
+              <use href="#laag2" transform="translate(0 9)" fill="#05261a" opacity=".45" clip-path="url(#knip3)"/>
+              <use href="#laag2" fill="url(#naald)"/>
+              <use href="#laag2" fill="url(#laag-licht)"/>
+              <use href="#laag1" transform="translate(0 8)" fill="#05261a" opacity=".45" clip-path="url(#knip2)"/>
+              <use href="#laag1" fill="url(#naald)"/>
+              <use href="#laag1" fill="url(#laag-licht)"/>
+
+              <!-- lichtsnoeren; de lampjes worden in app.js langs deze lijnen gezet -->
+              <g class="snoeren" fill="none" stroke="#0a2a1d" stroke-width="1.2" opacity=".8">
+                <path class="snoer" d="M114 100 Q152 126 188 96"/>
+                <path class="snoer" d="M98 178 Q150 212 204 166"/>
+                <path class="snoer" d="M84 262 Q150 302 214 254"/>
+                <path class="snoer" d="M56 304 Q150 340 246 298"/>
+              </g>
+              <g class="lichtjes" id="lichtjes"></g>
+
+              <!-- cadeautjes -->
+              <g class="cadeaus">
+                <rect x="60" y="334" width="56" height="40" fill="#efe4cc"/>
+                <rect x="56" y="326" width="64" height="12" rx="1.5" fill="#f7eedb"/>
+                <rect x="84" y="326" width="8" height="48" fill="url(#goud)"/>
+                <path d="M88 326 q-16 -14 -20 -4 q2 8 20 4 q16 -14 20 -4 q-2 8 -20 4z" fill="url(#goud)"/>
+
+                <rect x="178" y="340" width="50" height="34" fill="#1f4677"/>
+                <rect x="174" y="332" width="58" height="10" rx="1.5" fill="#28589a"/>
+                <rect x="199" y="332" width="8" height="42" fill="url(#goud)"/>
+                <rect x="178" y="353" width="50" height="7" fill="url(#goud)"/>
+                <path d="M203 332 q-13 -11 -16 -3 q2 6 16 3 q13 -11 16 -3 q-2 6 -16 3z" fill="url(#goud)"/>
+
+                <rect x="122" y="352" width="34" height="22" fill="#a51b2d"/>
+                <rect x="120" y="347" width="38" height="8" rx="1.5" fill="#c42a3c"/>
+                <rect x="136" y="347" width="6" height="27" fill="#efe4cc"/>
+              </g>
+
+              <path id="ster" class="ster" d="M150 8 l8.5 17.5 19 2.5 -14 13.5 3.5 19 -17 -9 -17 9 3.5 -19 -14 -13.5 19 -2.5z" fill="url(#goud)"/>
+            </svg>
+            <!-- Elke bal is een knop: tikken laat hem klinken en toont een wens.
+                 In de muziekmodus zet app.js naast elke bal een knopje om de noot te kiezen. -->
+            <button class="bal" type="button" style="--x:50%;--y:31.5%;--k:#e8b04a"   data-noot="C5" data-wens="Veel gezondheid voor iedereen aan tafel."></button>
+            <button class="bal" type="button" style="--x:39.3%;--y:46%;--k:#cfdde8"   data-noot="D5" data-wens="Tijd voor elkaar, zonder op de klok te kijken."></button>
+            <button class="bal" type="button" style="--x:61.7%;--y:50%;--k:#d8394a"   data-noot="E5" data-wens="Een jaar vol slappe lach."></button>
+            <button class="bal" type="button" style="--x:33.3%;--y:69%;--k:#3f74c4"   data-noot="F5"   data-wens="Warme sokken en lange ontbijten."></button>
+            <button class="bal" type="button" style="--x:53.3%;--y:65.8%;--k:#e8b04a" data-noot="G5"   data-wens="Nieuwe plekken om samen te ontdekken."></button>
+            <button class="bal" type="button" style="--x:71.7%;--y:75%;--k:#d8394a"   data-noot="A5"   data-wens="Meer spelletjesavonden. Wij doen mee."></button>
+            <button class="bal" type="button" style="--x:25%;--y:80.3%;--k:#cfdde8"   data-noot="B5" data-wens="Dat 2027 je verrast, op de goede manier."></button>
+          </div>
+
+          <div class="tekst">
+            <h1 id="titel">Vrolijk kerstfeest!</h1>
+            <p class="ondertitel">En een warm, gezond en vrolijk 2027.</p>
+
+            <!-- Wenslabel: wijst naar de boom en toont de gevonden wens -->
+            <div class="label" id="label">
+              <p class="label-wens leeg" id="wens" aria-live="polite">Tik op een kerstbal in de boom. In elke bal zit een wens voor jou.</p>
+              <p class="label-teller" id="teller">0 van 7 wensen gevonden</p>
+            </div>
+
+            <!-- Muziekmodus: vervangt het wenslabel zolang je een liedje maakt -->
+            <div class="muziekblad" id="muziekblad" hidden>
+              <p class="muziekblad-titel">Speel een liedje op de boom</p>
+              <p class="muziekblad-status" id="muziek-status" aria-live="polite">Kies met de knopjes naast de ballen welke noot elke bal speelt. Druk dan op Opnemen en tik je liedje.</p>
+              <div class="muziekblad-knoppen">
+                <button type="button" class="mk mk-rood" id="opnemen">Opnemen</button>
+                <button type="button" class="mk" id="afspelen" disabled>Afspelen</button>
+                <button type="button" class="mk" id="wissen" disabled>Wissen</button>
+              </div>
+            </div>
+
+            <p class="handtekening">Met liefde, familie Stijnen</p>
+            <div class="knoppen">
+              <button type="button" class="naar-muziek" id="muziek-knop" aria-pressed="false">Maak een liedje</button>
+              <a class="naar-kaartje" href="#kaartje">Stuur een kaartje terug</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="glans" aria-hidden="true"></div>
+        <canvas id="ijs" aria-hidden="true"></canvas>
+        <div class="kozijn" aria-hidden="true"></div>
+      </div>
+      <div class="vensterbank" aria-hidden="true"></div>
+
+      <p class="raam-hint" id="raam-hint">
+        Het raam is aangedampt. Veeg het schoon met je vinger of muis,
+        of <button type="button" id="raam-open">open het raam</button>.
+      </p>
     </section>
 
-    <!-- 2. De kaart -->
-    <section id="kaart" class="scherm" aria-labelledby="kaart-titel" hidden>
-      <div class="kaart-grid">
-        <figure class="foto">
-          <!-- Vervang door een eigen foto: zet bv. public/foto.jpg en gebruik <img src="/foto.jpg" alt="..."> -->
-          <svg viewBox="0 0 200 260" role="img" aria-label="Kerstboom met lichtjes">
-            <defs>
-              <linearGradient id="boom" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stop-color="#2f7a4f"/><stop offset="1" stop-color="#174d32"/>
-              </linearGradient>
-            </defs>
-            <polygon points="100,20 150,95 125,95 165,160 130,160 180,225 20,225 70,160 35,160 75,95 50,95" fill="url(#boom)"/>
-            <rect x="88" y="225" width="24" height="22" rx="3" fill="#6b4226"/>
-            <path class="ster" d="M100 4 l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2z" fill="#e8c872"/>
-            <g class="lichtjes">
-              <circle cx="92" cy="60" r="4"/><circle cx="112" cy="80" r="4"/><circle cx="80" cy="120" r="4"/>
-              <circle cx="120" cy="135" r="4"/><circle cx="100" cy="110" r="4"/><circle cx="62" cy="190" r="4"/>
-              <circle cx="100" cy="175" r="4"/><circle cx="140" cy="200" r="4"/><circle cx="85" cy="210" r="4"/>
-              <circle cx="125" cy="170" r="4"/>
-            </g>
-          </svg>
-        </figure>
+    <!-- 2. Kaartje terug -->
+    <section id="kaartje" class="post" aria-labelledby="post-titel">
+      <h2 id="post-titel">Stuur een kaartje terug</h2>
+      <p class="post-intro">Wat was jouw mooiste moment van het afgelopen jaar? We lezen elk kaartje.</p>
 
-        <div class="tekst">
-          <p class="label">Fijne feestdagen</p>
-          <h2 id="kaart-titel">Vrolijk Kerstfeest en een Gelukkig Nieuwjaar!</h2>
-          <p>We wensen je warme feestdagen en een prachtig 2027. Bedankt om deel uit te maken van ons jaar!</p>
-          <p class="handtekening">Met liefde, familie Stijnen</p>
-          <div class="scheiding" aria-hidden="true"><span></span>◇<span></span></div>
-          <a class="scroll-link" href="#bericht">Stuur een berichtje terug <span aria-hidden="true">↓</span></a>
-        </div>
-      </div>
+      <form id="formulier" class="postkaart" novalidate>
+        <fieldset>
+          <legend class="sr-only">Jouw kaartje</legend>
+          <div class="links">
+            <label><span>Van <span class="hulp">(je naam)</span></span>
+              <input name="naam" required maxlength="80" autocomplete="name">
+            </label>
+            <label><span>Je bericht <span class="hulp">(mag je overslaan)</span></span>
+              <textarea name="bericht" rows="3" maxlength="2000"></textarea>
+            </label>
+            <label><span>Je favoriete herinnering</span>
+              <textarea name="herinnering" rows="3" required maxlength="1000"></textarea>
+            </label>
+            <div class="liedje-veld">
+              <p class="liedje-titel">Je liedje <span class="hulp">(mag je overslaan)</span></p>
+              <p id="liedje-leeg" class="liedje-leeg">Nog geen liedje. <button type="button" class="tekstknop" id="naar-boom">Speel er een op de boom</button>, dan gaat het mee met je kaartje.</p>
+              <div id="liedje-vol" class="liedje-vol" hidden>
+                <button type="button" class="mk" id="liedje-luister">Beluister</button>
+                <span id="liedje-info"></span>
+                <button type="button" class="tekstknop" id="liedje-weg">Niet meesturen</button>
+              </div>
+              <label class="vinkje" id="delen-label" hidden>
+                <input type="checkbox" id="liedje-delen">
+                <span>Zet mijn liedje met mijn naam in de jukebox, zodat iedereen die deze kaart opent het kan beluisteren.</span>
+              </label>
+            </div>
+          </div>
 
-      <!-- 3. Bericht terug -->
-      <div id="bericht" class="bericht">
-        <p class="label">Een berichtje terug</p>
-        <h2>Wat was jouw mooiste moment?</h2>
-        <p class="sub">We horen graag wat jou is bijgebleven van het afgelopen jaar.</p>
+          <div class="rechts">
+            <div class="zegel-hoek">
+              <div class="zegel" aria-hidden="true">
+                <svg viewBox="0 0 60 72">
+                  <rect width="60" height="72" fill="#b81f33"/>
+                  <polygon points="30,14 14,40 22,40 10,56 50,56 38,40 46,40" fill="#fbf7ee"/>
+                  <rect x="27" y="56" width="6" height="6" fill="#fbf7ee"/>
+                </svg>
+              </div>
+              <div class="stempel" id="stempel" aria-hidden="true">
+                <svg viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="3"/>
+                  <circle cx="60" cy="60" r="38" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                  <path id="boog" d="M13 60 a47 47 0 1 1 94 0" fill="none"/>
+                  <text font-size="12" letter-spacing="2" fill="currentColor"><textPath href="#boog" startOffset="50%" text-anchor="middle">KERST 2026</textPath></text>
+                  <text id="stempel-datum" x="60" y="65" font-size="13" text-anchor="middle" fill="currentColor"></text>
+                </svg>
+              </div>
+            </div>
 
-        <form id="formulier" novalidate>
-          <label>Naam <span class="verplicht">*</span>
-            <input name="naam" required maxlength="80" autocomplete="name">
-          </label>
-          <label>Bericht <span class="optioneel">(optioneel)</span>
-            <textarea name="bericht" rows="3" maxlength="2000"></textarea>
-          </label>
-          <label>Favoriete herinnering <span class="verplicht">*</span>
-            <textarea name="herinnering" rows="3" required maxlength="1000"></textarea>
-          </label>
-          <button type="submit" class="verstuur">Verstuur je bericht <span aria-hidden="true">→</span></button>
-          <p id="status" role="status" aria-live="polite"></p>
-        </form>
+            <p class="adres">Aan<br><span>familie Stijnen</span></p>
 
-        <div id="bedankt" hidden>
-          <p class="groot">Dankjewel! 🎄</p>
-          <p>Je berichtje is goed aangekomen.</p>
-        </div>
-      </div>
+            <button type="submit" class="verstuur">Kaartje versturen</button>
+            <p id="status" class="status" role="status" aria-live="polite"></p>
+            <div id="bedankt" class="bedankt" hidden>
+              <p class="bedankt-titel">Kaartje verstuurd</p>
+              <p id="bedankt-tekst">Dankjewel! Je herinnering is goed aangekomen.</p>
+            </div>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- 3. Jukebox: liedjes die anderen op de boom speelden -->
+    <section id="jukebox" class="jukebox" aria-labelledby="jukebox-titel">
+      <h2 id="jukebox-titel">De jukebox</h2>
+      <p class="jukebox-intro">Liedjes die familie en vrienden op de boom speelden. Tik op een naam om te luisteren.</p>
+      <ul class="jukebox-lijst" id="jukebox-lijst"></ul>
+      <p class="jukebox-leeg" id="jukebox-leeg">Nog geen liedjes in de jukebox. Speel jij het eerste?</p>
     </section>
   </main>
 

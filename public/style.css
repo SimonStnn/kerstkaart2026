@@ -414,7 +414,10 @@ h1 {
   cursor: pointer;
 }
 .naar-muziek:hover { background: rgba(60, 5, 15, .55); }
-.naar-muziek[aria-pressed="true"] { background: rgba(255, 244, 220, .15); }
+/* in de muziekmodus: effen papier met donkerrode tekst, goed leesbaar op de rode muur */
+.naar-muziek[aria-pressed="true"] { color: #5a0f1c; background: var(--papier); border-color: #d9a441; }
+.naar-muziek[aria-pressed="true"]:hover { background: #fff; }
+.raam.muziek .handtekening { display: none; } /* ruimte voor het muziekblad */
 
 /* Liedje op de postkaart */
 .liedje-veld { display: grid; gap: .45rem; padding-top: .3rem; }
@@ -476,18 +479,36 @@ h1 {
 
 /* ---------- Mobiel ---------- */
 @media (max-width: 760px) {
-  .scene { padding-top: 3.8rem; }
-  .raam { height: min(80vh, 680px); border-width: 12px; }
+  .scene { padding: 3.6rem .6rem 2rem; min-height: 100svh; }
+  /* dicht: het raam past op het scherm, zodat je kunt vegen zonder te scrollen */
+  .raam { width: 100%; height: calc(100svh - 10rem); min-height: 380px; border-width: 10px; }
+  /* open: het raam groeit mee met de inhoud; de pagina scrolt gewoon */
+  .raam.open { height: auto; min-height: 0; }
+  .raam.open .binnen { position: relative; }
   .binnen {
+    --vloer: 200%; /* de vloer hangt op een smal scherm onder de boom zelf (zie .boom::before) */
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-    gap: 0;
-    padding: 1.4rem 1.2rem 0;
+    grid-template-rows: auto auto;
+    gap: .4rem;
+    padding: 1.2rem 1rem 0;
     text-align: center;
   }
-  .tekst { order: -1; max-width: none; padding: 0; }
+  /* volgorde op een smal scherm: titel, wenslabel, boom, dan de knoppen op de vloer.
+     Zo zie je de wens meteen boven de boom terwijl je op de ballen tikt. */
+  .tekst { display: contents; }
+  .tekst > * { position: relative; z-index: 1; }
+  h1 { order: 1; } .ondertitel { order: 2; } .label, .muziekblad { order: 3; }
+  .boom { order: 4; } .handtekening { order: 5; } .knoppen { order: 6; padding-bottom: 1.2rem; }
+  .boom { isolation: isolate; }
+  .boom::before { /* plint en plankenvloer, over de hele breedte van het raam */
+    content: ""; position: absolute; z-index: -1; left: -60vw; right: -60vw; top: 93%; bottom: -40rem;
+    background:
+      linear-gradient(#efe4cc, #cdbf9f 5px, transparent 5px),
+      repeating-linear-gradient(90deg, transparent 0 96px, rgba(0, 0, 0, .25) 96px 98px),
+      linear-gradient(#5b3522, #3b2015 12rem);
+  }
   .ondertitel { font-size: 1.05rem; margin-bottom: .6rem; }
-  .label { margin: 0 auto .8rem; text-align: left; padding: .7rem .9rem .7rem calc(var(--punt) + 1.1rem); }
+  .label { margin: 0 auto .4rem; text-align: left; padding: .7rem .9rem .7rem calc(var(--punt) + 1.1rem); }
   .label-wens { font-size: 1.1rem; min-height: 2.5em; }
   .label-wens.leeg { font-size: .95rem; }
   .label-teller { font-size: .8rem; }
@@ -496,7 +517,8 @@ h1 {
   .knoppen { justify-content: center; }
   .naar-muziek, .naar-kaartje { padding: .5rem 1rem; font-size: .95rem; }
   /* muziekmodus op een smal scherm: tekst compact, zodat de boom groot genoeg blijft om op te spelen */
-  .raam.muziek h1 { font-size: 2rem; margin-bottom: .5rem; }
+  .raam.muziek h1 { font-size: 1.7rem; margin-bottom: .4rem; }
+  .noot-knop { min-height: 28px; font-size: .8rem; }
   .raam.muziek .ondertitel, .raam.muziek .handtekening, .raam.muziek .naar-kaartje, .raam.muziek .muziekblad-titel { display: none; }
   .raam.muziek .muziekblad { margin-bottom: .6rem; padding: .6rem .7rem; rotate: 0deg; }
   .raam.muziek .muziekblad-status { min-height: 0; margin-bottom: .5rem; font-size: .85rem; }
@@ -504,7 +526,8 @@ h1 {
   .raam.muziek .naar-muziek { padding: .35rem .9rem; font-size: .85rem; }
   .handtekening { margin-bottom: .6rem; }
   /* de boom past zich aan de hoogte aan die onder de tekst overblijft */
-  .boom { height: min(100%, 340px); margin-bottom: 2%; }
+  .boom { height: auto; width: min(100%, 340px, 52svh * 300 / 380); margin: 0 auto 1rem; }
+  .bal { width: 12.5%; }
   .kozijn { display: none; } /* op een smal scherm: één ruit */
 
   .postkaart { transform: none; }

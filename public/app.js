@@ -45,11 +45,54 @@ const geluidKnop = document.getElementById("geluid");
 let geluidAan = true;
 let audio;
 
-function geefAudio() {
-  audio ??= new (window.AudioContext || window.webkitAudioContext)();
-  if (audio.state === "suspended") audio.resume();
+let ruisBuffer = null;
+
+// Alles klaarzetten vóór het eerste geluid: de audiocontext en het geruis voor het vegen.
+// Browsers houden het geluid tegen tot de eerste tik of klik; dan hoeft er niets meer opgebouwd te worden.
+function maakAudio() {
+  if (audio) return audio;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  audio = new AC({ latencyHint: "interactive" });
+  ruisBuffer = maakRuis(audio);
   return audio;
 }
+
+function maakRuis(ac) {
+  const lengte = ac.sampleRate * 2;
+  const buffer = ac.createBuffer(1, lengte, ac.sampleRate);
+  const kanaal = buffer.getChannelData(0);
+  let bruin = 0;
+  for (let i = 0; i < lengte; i++) {
+    const wit = Math.random() * 2 - 1;
+    bruin = (bruin + 0.04 * wit) / 1.04;   // zachter, "doekachtig" geruis
+    kanaal[i] = bruin * 3 + wit * 0.25;
+  }
+  return buffer;
+}
+
+function geefAudio() {
+  const ac = maakAudio();
+  if (ac && ac.state !== "running") ac.resume();
+  return ac;
+}
+
+// Bij de allereerste aanraking (al bij het indrukken, vóór de klik) het geluid ontgrendelen.
+// Een stil fragmentje afspelen is nodig op iPhone en iPad.
+function ontgrendelAudio() {
+  const ac = geefAudio();
+  if (!ac) return;
+  const stil = ac.createBufferSource();
+  stil.buffer = ac.createBuffer(1, 1, ac.sampleRate);
+  stil.connect(ac.destination);
+  stil.start();
+  if (ac.state === "running") {
+    for (const type of ["pointerdown", "touchstart", "keydown"]) removeEventListener(type, ontgrendelAudio, true);
+  }
+}
+for (const type of ["pointerdown", "touchstart", "keydown"]) addEventListener(type, ontgrendelAudio, { capture: true, passive: true });
+// Vooraf klaarzetten zodra de pagina rustig is, zodat de eerste tik meteen klinkt.
+(window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => maakAudio());
 
 geluidKnop.addEventListener("click", () => {
   geluidAan = !geluidAan;
@@ -61,7 +104,8 @@ geluidKnop.addEventListener("click", () => {
 function bel(freq, volume = 0.18) {
   if (!geluidAan) return;
   const ac = geefAudio();
-  const nu = ac.currentTime;
+  if (!ac) return;
+  const nu = ac.currentTime + 0.005;
   // grondtoon + hogere boventonen geven een belletjesklank
   for (const [mult, vol, duur] of [[1, volume, 1.6], [2.76, volume * 0.35, 0.7], [5.4, volume * 0.12, 0.35]]) {
     const osc = ac.createOscillator();
@@ -84,17 +128,9 @@ let veegStilTimer;
 function startVeegGeluid() {
   if (!geluidAan || veegGeluid) return;
   const ac = geefAudio();
-  const lengte = ac.sampleRate * 2;
-  const buffer = ac.createBuffer(1, lengte, ac.sampleRate);
-  const kanaal = buffer.getChannelData(0);
-  let bruin = 0;
-  for (let i = 0; i < lengte; i++) {
-    const wit = Math.random() * 2 - 1;
-    bruin = (bruin + 0.04 * wit) / 1.04;   // zachter, "doekachtig" geruis
-    kanaal[i] = bruin * 3 + wit * 0.25;
-  }
+  if (!ac) return;
   const bron = ac.createBufferSource();
-  bron.buffer = buffer;
+  bron.buffer = ruisBuffer;
   bron.loop = true;
   const filter = ac.createBiquadFilter();
   filter.type = "bandpass";
@@ -408,6 +444,10 @@ function zetMuziekModus(aan) {
   muziekKnop.textContent = aan ? "Terug naar de wensen" : "Maak een liedje";
   ballen.forEach((b) => { b.nootKnop.tabIndex = aan ? 0 : -1; });
   if (!aan && neemtOp) stopOpname();
+  // op een telefoon: de opnameknoppen en de boom samen in beeld brengen
+  if (aan && matchMedia("(max-width: 760px)").matches) {
+    muziekblad.scrollIntoView({ block: "start", behavior: rustig ? "auto" : "smooth" });
+  }
 }
 muziekKnop.addEventListener("click", () => zetMuziekModus(!muziekModus));
 
@@ -538,7 +578,7 @@ function maakJukeboxRij({ naam, liedje }) {
   info.className = "plaat-info";
   info.textContent = notenWoord(liedje.split(",").length);
   knop.append(titel, info);
-  knop.setAttribute("aria-label", `Liedje van ${naam} afspelen`);
+  knop.setAttribute("aria-label", `${naam}: liedje afspelen`);
   knop.addEventListener("click", () => {
     const speeltAl = knop.classList.contains("speelt");
     stopAfspelen();

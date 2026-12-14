@@ -91,15 +91,173 @@ function ontgrendelAudio() {
   }
 }
 for (const type of ["pointerdown", "touchstart", "keydown"]) addEventListener(type, ontgrendelAudio, { capture: true, passive: true });
-// Vooraf klaarzetten zodra de pagina rustig is, zodat de eerste tik meteen klinkt.
-(window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => maakAudio());
 
 geluidKnop.addEventListener("click", () => {
   geluidAan = !geluidAan;
   geluidKnop.setAttribute("aria-pressed", geluidAan);
   geluidKnop.textContent = geluidAan ? "Geluid aan" : "Geluid uit";
   if (!geluidAan) veegStil();
+  werkAchtergrondBij();
 });
+
+// ---------- Achtergrondmuziek: We Wish You a Merry Christmas (traditioneel, publiek domein) ----------
+// Een speeldoos in walsmaat met sleebelletjes; de tweede ronde komt er een klokkenspel bij.
+// [noot, tellen] in C; de opmaat (G) staat aan het eind, zodat de lus naadloos herbegint.
+const KERSTLIED = [
+  ["C6", 1], ["C6", .5], ["D6", .5], ["C6", .5], ["B5", .5],
+  ["A5", 1], ["A5", 1], ["A5", 1],
+  ["D6", 1], ["D6", .5], ["E6", .5], ["D6", .5], ["C6", .5],
+  ["B5", 1], ["G5", 1], ["G5", 1],
+  ["E6", 1], ["E6", .5], ["F6", .5], ["E6", .5], ["D6", .5],
+  ["C6", 1], ["A5", 1], ["G5", .5], ["G5", .5],
+  ["A5", 1], ["D6", 1], ["B5", 1],
+  ["C6", 2], ["G5", 1],
+];
+// per maat: bas op tel 1, twee akkoordtonen op tel 2 en 3
+const KERSTAKKOORDEN = [
+  ["C3", "E4", "G4"], ["F2", "A3", "C4"], ["D3", "F#3", "C4"], ["G2", "B3", "D4"],
+  ["E3", "G#3", "D4"], ["A2", "C4", "E4"], ["G2", "B3", "F4"], ["C3", "E4", "G4"],
+];
+const MUZIEK_TEL = 60 / 108;   // seconden per tel
+const MUZIEK_VOLUME = 0.055;
+const HALFTOON = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function hz(n) {
+  const kruis = n[1] === "#" ? 1 : 0;
+  return 440 * 2 ** ((12 * (Number(n.slice(1 + kruis)) + 1) + HALFTOON[n[0]] + kruis - 69) / 12);
+}
+
+const MUZIEK_LUS = (() => {
+  const lijst = [];
+  for (const ronde of [0, 1]) {
+    const begin = ronde * 24;
+    let tel = begin;
+    for (const [n, duur] of KERSTLIED) {
+      lijst.push({ tel, n, soort: "speeldoos" });
+      if (ronde === 1) lijst.push({ tel, n, soort: "klok" });
+      tel += duur;
+    }
+    KERSTAKKOORDEN.forEach(([bas, a, b], maat) => {
+      const t = begin + maat * 3;
+      lijst.push({ tel: t, n: bas, soort: "bas" });
+      for (const extra of [1, 2]) {
+        lijst.push({ tel: t + extra, n: a, soort: "akkoord" });
+        lijst.push({ tel: t + extra, n: b, soort: "akkoord" });
+      }
+    });
+    // sleebelletjes op elke achtste, accent op tel 1; de eerste ronde iets zachter
+    for (let achtste = 0; achtste < 48; achtste++) {
+      const sterkte = (achtste % 6 === 0 ? 1 : achtste % 2 === 0 ? 0.6 : 0.35) * (ronde === 0 ? 0.6 : 1);
+      lijst.push({ tel: begin + achtste / 2, soort: "bellen", sterkte });
+    }
+  }
+  return { lijst: lijst.sort((x, y) => x.tel - y.tel), tellen: 48 };
+})();
+
+const achtergrondKnop = document.getElementById("achtergrond");
+let muziekAan = localStorage.getItem("kerstkaart-muziek") !== "uit";
+let liedjeSpeelt = false;
+let achtergrond = null;
+
+function zetAchtergrondKnop() {
+  achtergrondKnop.setAttribute("aria-pressed", muziekAan);
+  achtergrondKnop.textContent = muziekAan ? "Muziek aan" : "Muziek uit";
+}
+zetAchtergrondKnop();
+achtergrondKnop.addEventListener("click", () => {
+  muziekAan = !muziekAan;
+  try { localStorage.setItem("kerstkaart-muziek", muziekAan ? "aan" : "uit"); } catch {}
+  zetAchtergrondKnop();
+  if (muziekAan) startAchtergrond();
+  werkAchtergrondBij();
+});
+
+// stil terwijl iemand zelf op de boom speelt, opneemt of naar een liedje luistert
+const achtergrondHoorbaar = () => geluidAan && muziekAan && !liedjeSpeelt && !muziekModus;
+function werkAchtergrondBij() {
+  if (!achtergrond) return;
+  const hoorbaar = achtergrondHoorbaar();
+  achtergrond.uit.gain.setTargetAtTime(hoorbaar ? MUZIEK_VOLUME : 0, audio.currentTime, hoorbaar ? 0.8 : 0.15);
+}
+
+function muziekToon(f, t, delen, type = "sine") {
+  const ac = audio;
+  for (const [mult, vol, duur] of delen) {
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = type;
+    osc.frequency.value = f * mult;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
+    osc.connect(g).connect(achtergrond.uit);
+    osc.start(t);
+    osc.stop(t + duur + 0.05);
+  }
+}
+
+function sleebellen(t, sterkte) {
+  // drie snelle ruisstootjes door een hoog filter: een tros belletjes
+  for (let i = 0; i < 3; i++) {
+    const bron = audio.createBufferSource();
+    bron.buffer = achtergrond.ruis;
+    bron.playbackRate.value = 0.9 + Math.random() * 0.3;
+    const filter = audio.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 7000 + Math.random() * 3000;
+    filter.Q.value = 3;
+    const g = audio.createGain();
+    const s = t + i * 0.018;
+    g.gain.setValueAtTime(0, s);
+    g.gain.linearRampToValueAtTime(0.32 * sterkte, s + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + 0.16);
+    bron.connect(filter).connect(g).connect(achtergrond.uit);
+    bron.start(s, Math.random() * 1.5, 0.2);
+  }
+}
+
+function speelMuziekGebeurtenis(ev, t) {
+  if (ev.soort === "bellen") return sleebellen(t, ev.sterkte);
+  const f = hz(ev.n);
+  if (ev.soort === "speeldoos") muziekToon(f, t, [[1, 0.42, 1.8], [2, 0.1, 0.5], [3.01, 0.04, 0.25]]);
+  else if (ev.soort === "klok") muziekToon(f * 2, t, [[1, 0.16, 1.4], [2.76, 0.05, 0.4], [5.4, 0.02, 0.2]]);
+  else if (ev.soort === "bas") muziekToon(f, t, [[1, 0.4, 1.6]], "triangle");
+  else muziekToon(f, t, [[1, 0.13, 0.8]], "triangle");
+}
+
+function startAchtergrond() {
+  if (achtergrond || !muziekAan) return;
+  const ac = geefAudio();
+  if (!ac) return;
+  const uit = ac.createGain();
+  uit.gain.value = 0;
+  // zachte galm: een korte echo met terugkoppeling
+  const echo = ac.createDelay(); echo.delayTime.value = 0.29;
+  const terug = ac.createGain(); terug.gain.value = 0.3;
+  const nat = ac.createGain(); nat.gain.value = 0.3;
+  const echoFilter = ac.createBiquadFilter(); echoFilter.type = "lowpass"; echoFilter.frequency.value = 3500;
+  uit.connect(ac.destination);
+  uit.connect(echo).connect(echoFilter).connect(terug).connect(echo);
+  echoFilter.connect(nat).connect(ac.destination);
+  const ruis = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const k = ruis.getChannelData(0);
+  for (let i = 0; i < k.length; i++) k[i] = Math.random() * 2 - 1;
+
+  achtergrond = { uit, ruis, start: ac.currentTime + 0.4, index: 0, lus: 0 };
+  // telkens een halve seconde vooruit plannen: zo blijft het ritme strak
+  achtergrond.timer = setInterval(() => {
+    const a = achtergrond;
+    const tot = ac.currentTime + 0.5;
+    while (true) {
+      const ev = MUZIEK_LUS.lijst[a.index];
+      const t = a.start + (a.lus * MUZIEK_LUS.tellen + ev.tel) * MUZIEK_TEL;
+      if (t > tot) break;
+      // als de muziek stil staat, lopen we enkel de tijd mee zonder klanken te maken
+      if (t > ac.currentTime && (achtergrondHoorbaar() || a.uit.gain.value > 0.0005)) speelMuziekGebeurtenis(ev, t);
+      if (++a.index >= MUZIEK_LUS.lijst.length) { a.index = 0; a.lus++; }
+    }
+  }, 120);
+  werkAchtergrondBij();
+}
 
 function bel(freq, volume = 0.18) {
   if (!geluidAan) return;
@@ -241,13 +399,32 @@ function openRaam() {
   if (open) return;
   open = true;
   stopVeegGeluid();
+  // de wasem behoudt zijn maat terwijl hij vervaagt, ook als het raam daarna groeit
+  const r = ijs.getBoundingClientRect();
+  ijs.style.height = `${r.height}px`;
+  ijs.style.bottom = "auto";
   raam.classList.add("open");
   binnen.inert = false;
   hint.hidden = true;
   // een vrolijk loopje als welkom
   [1046.5, 1318.5, 1568, 2093].forEach((f, i) => setTimeout(() => bel(f, 0.12), i * 120));
-  setTimeout(() => { ijs.hidden = true; }, rustig ? 0 : 1300);
+  setTimeout(() => { ijs.hidden = true; groeiRaam(); }, rustig ? 0 : 1300);
   nodigUitOmTeTikken();
+}
+
+// Op een telefoon groeit het raam na het vervagen van de wasem rustig mee met de inhoud.
+function groeiRaam() {
+  const van = raam.offsetHeight;
+  raam.classList.add("los");
+  const naar = raam.offsetHeight;
+  if (rustig || Math.abs(naar - van) < 2) return;
+  raam.style.height = `${van}px`;
+  raam.offsetHeight; // eerst de oude hoogte vastleggen
+  raam.style.transition = "height .7s cubic-bezier(.3, .7, .3, 1)";
+  raam.style.height = `${naar}px`;
+  const klaar = () => { raam.style.height = ""; raam.style.transition = ""; };
+  raam.addEventListener("transitionend", klaar, { once: true });
+  setTimeout(klaar, 900);
 }
 
 let vorige = null;
@@ -288,12 +465,51 @@ document.getElementById("raam-open").addEventListener("click", () => {
   binnen.querySelector(".bal")?.focus();
 });
 
-(document.fonts?.load("40px Caprasimo") ?? Promise.resolve()).catch(() => {}).finally(tekenWasem);
+// ---------- Laden: lettertypes, geluid en wasem klaarzetten, dan pas het raam tonen ----------
+const laden = document.getElementById("laden");
+const ladenTekst = document.getElementById("laden-tekst");
+const beginKnop = document.getElementById("begin");
+
+async function laadAlles() {
+  const lettertypes = document.fonts
+    ? Promise.all([
+        document.fonts.load("40px Caprasimo"),
+        document.fonts.load('400 16px "Atkinson Hyperlegible"'),
+        document.fonts.load('700 16px "Atkinson Hyperlegible"'),
+        document.fonts.load('italic 400 16px "Atkinson Hyperlegible"'),
+      ]).then(() => document.fonts.ready)
+    : Promise.resolve();
+  // bij een trage verbinding niet eeuwig wachten: dan met de reservelettertypes verder
+  await Promise.race([lettertypes.catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
+  maakAudio();
+  tekenWasem();
+  ladenTekst.textContent = "Je kaartje is klaar.";
+  beginKnop.hidden = false;
+  document.getElementById("laden-klein").hidden = false;
+  beginKnop.focus();
+}
+
+beginKnop.addEventListener("click", () => {
+  // deze klik ontgrendelt het geluid; het veeggeruis loopt al (stil), zodat het eerste vegen meteen klinkt
+  ontgrendelAudio();
+  startVeegGeluid();
+  startAchtergrond();
+  document.body.classList.remove("laadt");
+  setTimeout(() => { laden.hidden = true; }, 700);
+  document.getElementById("raam-open").focus({ preventScroll: true });
+});
+laadAlles();
+
+// Alleen opnieuw wasem tekenen als het raam echt van maat verandert
+// (op een telefoon geeft scrollen ook een resize, en dan zou je vegen verloren gaan).
 let resizeTimer;
 addEventListener("resize", () => {
   if (open) return;
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(tekenWasem, 150);
+  resizeTimer = setTimeout(() => {
+    const r = ijs.getBoundingClientRect();
+    if (Math.abs(r.width * devicePixelRatio - ijs.width) > 2 || Math.abs(r.height * devicePixelRatio - ijs.height) > 2) tekenWasem();
+  }, 150);
 });
 
 // ---------- Lichtjes langs de snoeren ----------
@@ -444,6 +660,7 @@ function zetMuziekModus(aan) {
   muziekKnop.textContent = aan ? "Terug naar de wensen" : "Maak een liedje";
   ballen.forEach((b) => { b.nootKnop.tabIndex = aan ? 0 : -1; });
   if (!aan && neemtOp) stopOpname();
+  werkAchtergrondBij();
   // op een telefoon: de opnameknoppen en de boom samen in beeld brengen
   if (aan && matchMedia("(max-width: 760px)").matches) {
     muziekblad.scrollIntoView({ block: "start", behavior: rustig ? "auto" : "smooth" });
@@ -503,6 +720,8 @@ let afspeelKlaar = null;
 function stopAfspelen() {
   afspeelTimers.forEach(clearTimeout);
   afspeelTimers = [];
+  liedjeSpeelt = false;
+  werkAchtergrondBij();
   afspeelKlaar?.();
   afspeelKlaar = null;
 }
@@ -511,6 +730,8 @@ function speel(tekst, klaar) {
   stopAfspelen();
   const noten = tekst.split(",").map((s) => { const [n, t] = s.split(":"); return { n, t: Number(t) }; });
   afspeelKlaar = klaar;
+  liedjeSpeelt = true;
+  werkAchtergrondBij();
   for (const { n, t } of noten) {
     afspeelTimers.push(setTimeout(() => {
       const nt = noot(n);

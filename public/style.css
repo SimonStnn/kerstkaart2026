@@ -27,6 +27,43 @@ body {
   overflow-x: hidden;
 }
 
+/* ---------- Laadscherm ---------- */
+.laden {
+  position: fixed; inset: 0; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+  padding: 2rem; text-align: center;
+  transition: opacity .6s ease, visibility .6s;
+}
+body:not(.laadt) .laden { opacity: 0; visibility: hidden; pointer-events: none; }
+body.laadt main, body.laadt .schakelaars { opacity: 0; visibility: hidden; }
+main { transition: opacity .8s ease; }
+
+.laden-bal { /* een kerstbal aan een draadje die zachtjes schommelt */
+  position: relative; width: 64px; aspect-ratio: 1; margin-top: 70px; border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .95) 0 6%, rgba(255, 255, 255, .35) 11%, transparent 24%),
+    radial-gradient(circle at 40% 35%, #d9384d, var(--kers) 45%, #4d0c16);
+  box-shadow: 0 0 40px rgba(255, 182, 72, .35);
+  transform-origin: 50% -70px;
+  animation: schommel 2.2s ease-in-out infinite;
+}
+.laden-bal::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 70px; background: rgba(220, 235, 245, .5); }
+.laden-bal::after { content: ""; position: absolute; left: 50%; top: -6px; width: 20px; height: 10px; translate: -50% 0; border-radius: 2px; background: linear-gradient(90deg, #8a6420, #f6dc8e 45%, #b9872c); }
+@keyframes schommel { 0%, 100% { rotate: -8deg; } 50% { rotate: 8deg; } }
+
+.laden-tekst { margin: 0; font-size: 1.1rem; color: var(--ijs); }
+.laden-knop {
+  font: 400 1.35rem var(--display);
+  color: #5a0f1c;
+  background: linear-gradient(#fff9ec, #f1e3c4);
+  border: 0; border-radius: 999px;
+  padding: .8rem 1.8rem;
+  box-shadow: 0 0 0 1px #d9a441, 0 10px 30px rgba(0, 0, 0, .45), 0 0 60px rgba(255, 182, 72, .3);
+  cursor: pointer;
+}
+.laden-knop:hover { background: #fff; }
+.laden-klein { margin: 0; font-size: .9rem; color: rgba(220, 235, 245, .75); }
+
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
@@ -35,10 +72,10 @@ body {
 :focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 
 #sneeuw { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-main { position: relative; z-index: 1; }
+main { position: relative; z-index: 1; overflow-x: clip; } /* de (nog onzichtbare) poststempel mag de pagina niet breder maken */
 
+.schakelaars { position: fixed; top: 1rem; right: 1rem; z-index: 5; display: flex; gap: .5rem; transition: opacity .8s ease; }
 .geluid {
-  position: fixed; top: 1rem; right: 1rem; z-index: 5;
   font: 700 .85rem var(--tekst);
   color: var(--ijs);
   background: rgba(13, 23, 48, .7);
@@ -483,8 +520,8 @@ h1 {
   /* dicht: het raam past op het scherm, zodat je kunt vegen zonder te scrollen */
   .raam { width: 100%; height: calc(100svh - 10rem); min-height: 380px; border-width: 10px; }
   /* open: het raam groeit mee met de inhoud; de pagina scrolt gewoon */
-  .raam.open { height: auto; min-height: 0; }
-  .raam.open .binnen { position: relative; }
+  .raam.los { height: auto; min-height: 0; }
+  .raam.los .binnen { position: relative; }
   .binnen {
     --vloer: 200%; /* de vloer hangt op een smal scherm onder de boom zelf (zie .boom::before) */
     grid-template-columns: 1fr;
@@ -540,6 +577,7 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .laden-bal { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .verstuurd .stempel { opacity: 1; scale: 1; rotate: -12deg; }
   html { scroll-behavior: auto; }

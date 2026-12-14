@@ -14,10 +14,21 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Caprasimo&display=swap">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="laadt">
   <canvas id="sneeuw" aria-hidden="true"></canvas>
 
-  <button id="geluid" class="geluid" type="button" aria-pressed="true">Geluid aan</button>
+  <!-- Laadscherm: pas als alles klaar is, komt het raam in beeld -->
+  <div class="laden" id="laden">
+    <div class="laden-bal" aria-hidden="true"></div>
+    <p class="laden-tekst" id="laden-tekst" role="status">Je kaartje wordt klaargemaakt…</p>
+    <button class="laden-knop" id="begin" type="button" hidden>Open je kaartje</button>
+    <p class="laden-klein" id="laden-klein" hidden>Zet je geluid aan: het raam piept als je veegt.</p>
+  </div>
+
+  <div class="schakelaars">
+    <button id="achtergrond" class="geluid" type="button" aria-pressed="true">Muziek aan</button>
+    <button id="geluid" class="geluid" type="button" aria-pressed="true">Geluid aan</button>
+  </div>
 
   <main>
     <!-- 1. Het raam met de kaart erachter -->

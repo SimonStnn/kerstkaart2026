@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kerstkaart 2026</title>
+  <meta name="description" content="Een kerstkaartje voor jou.">
+  <meta property="og:title" content="Er staat een kerstkaartje voor je klaar 🎁">
+  <meta property="og:description" content="Open je kerstkaart en stuur een berichtje terug.">
+  <meta name="theme-color" content="#0f2a1f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <canvas id="sneeuw" aria-hidden="true"></canvas>
+
+  <main>
+    <!-- 1. Intro: het cadeautje -->
+    <section id="intro" class="scherm actief" aria-labelledby="intro-titel">
+      <h1 id="intro-titel">Een beetje <em>kerstmagie</em><br>voor jou.</h1>
+      <p class="sub">Er staat iets voor je klaar.</p>
+      <button id="open-knop" class="cadeau" type="button" aria-label="Open de kerstkaart">
+        <span class="cadeau-deksel"><span class="strik"></span></span>
+        <span class="cadeau-doos"></span>
+      </button>
+      <p class="hint">Klik om je kerstkaart te openen <span aria-hidden="true">→</span></p>
+    </section>
+
+    <!-- 2. De kaart -->
+    <section id="kaart" class="scherm" aria-labelledby="kaart-titel" hidden>
+      <div class="kaart-grid">
+        <figure class="foto">
+          <!-- Vervang door een eigen foto: zet bv. public/foto.jpg en gebruik <img src="/foto.jpg" alt="..."> -->
+          <svg viewBox="0 0 200 260" role="img" aria-label="Kerstboom met lichtjes">
+            <defs>
+              <linearGradient id="boom" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#2f7a4f"/><stop offset="1" stop-color="#174d32"/>
+              </linearGradient>
+            </defs>
+            <polygon points="100,20 150,95 125,95 165,160 130,160 180,225 20,225 70,160 35,160 75,95 50,95" fill="url(#boom)"/>
+            <rect x="88" y="225" width="24" height="22" rx="3" fill="#6b4226"/>
+            <path class="ster" d="M100 4 l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2z" fill="#e8c872"/>
+            <g class="lichtjes">
+              <circle cx="92" cy="60" r="4"/><circle cx="112" cy="80" r="4"/><circle cx="80" cy="120" r="4"/>
+              <circle cx="120" cy="135" r="4"/><circle cx="100" cy="110" r="4"/><circle cx="62" cy="190" r="4"/>
+              <circle cx="100" cy="175" r="4"/><circle cx="140" cy="200" r="4"/><circle cx="85" cy="210" r="4"/>
+              <circle cx="125" cy="170" r="4"/>
+            </g>
+          </svg>
+        </figure>
+
+        <div class="tekst">
+          <p class="label">Fijne feestdagen</p>
+          <h2 id="kaart-titel">Vrolijk Kerstfeest en een Gelukkig Nieuwjaar!</h2>
+          <p>We wensen je warme feestdagen en een prachtig 2027. Bedankt om deel uit te maken van ons jaar!</p>
+          <p class="handtekening">Met liefde, familie Stijnen</p>
+          <div class="scheiding" aria-hidden="true"><span></span>◇<span></span></div>
+          <a class="scroll-link" href="#bericht">Stuur een berichtje terug <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+
+      <!-- 3. Bericht terug -->
+      <div id="bericht" class="bericht">
+        <p class="label">Een berichtje terug</p>
+        <h2>Wat was jouw mooiste moment?</h2>
+        <p class="sub">We horen graag wat jou is bijgebleven van het afgelopen jaar.</p>
+
+        <form id="formulier" novalidate>
+          <label>Naam <span class="verplicht">*</span>
+            <input name="naam" required maxlength="80" autocomplete="name">
+          </label>
+          <label>Bericht <span class="optioneel">(optioneel)</span>
+            <textarea name="bericht" rows="3" maxlength="2000"></textarea>
+          </label>
+          <label>Favoriete herinnering <span class="verplicht">*</span>
+            <textarea name="herinnering" rows="3" required maxlength="1000"></textarea>
+          </label>
+          <!-- honeypot tegen spambots: echte bezoekers zien dit veld niet -->
+          <label class="hp" aria-hidden="true">Website
+            <input name="website" tabindex="-1" autocomplete="off">
+          </label>
+          <button type="submit" class="verstuur">Verstuur je bericht <span aria-hidden="true">→</span></button>
+          <p id="status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div id="bedankt" hidden>
+          <p class="groot">Dankjewel! 🎄</p>
+          <p>Je berichtje is goed aangekomen.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

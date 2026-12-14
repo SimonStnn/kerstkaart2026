@@ -627,11 +627,64 @@ function toonWens(bal) {
   if (geplukt.size === ballen.length && !ster.classList.contains("aan")) {
     ster.classList.add("aan");
     setTimeout(() => {
-      wens.textContent = "Alle zeven wensen zijn voor jou. Kijk, de ster brandt!";
+      wens.textContent = "Alle zeven wensen zijn voor jou. Kijk, de ster brandt! Tik nu ook op de ster en de cadeautjes.";
       [1568, 2093, 2637, 3136].forEach((f, i) => setTimeout(() => bel(f, 0.1), i * 90));
+      boom.classList.add("alles");
+      verrassingen.forEach((v) => { v.hidden = false; });
     }, 1400);
   }
 }
+
+function toonLabel(tekst) {
+  wens.classList.remove("leeg");
+  wens.textContent = tekst;
+  label.classList.remove("nieuw");
+  void label.offsetWidth;
+  label.classList.add("nieuw");
+}
+
+// ---------- Verrassingen: de ster en de cadeautjes, na alle zeven wensen ----------
+const verrassingen = [...document.querySelectorAll(".verrassing")];
+const geopend = new Set();
+
+function strooiGlitter(knop) {
+  if (rustig) return;
+  for (let i = 0; i < 14; i++) {
+    const g = document.createElement("span");
+    g.className = "glitter";
+    const hoek = Math.random() * Math.PI * 2;
+    const afstand = 30 + Math.random() * 50;
+    g.style.setProperty("--x", knop.style.getPropertyValue("--x"));
+    g.style.setProperty("--y", knop.style.getPropertyValue("--y"));
+    g.style.setProperty("--dx", `${Math.cos(hoek) * afstand}px`);
+    g.style.setProperty("--dy", `${Math.sin(hoek) * afstand - 20}px`);
+    g.style.animationDelay = `${Math.random() * 120}ms`;
+    boom.append(g);
+    setTimeout(() => g.remove(), 1200);
+  }
+}
+
+verrassingen.forEach((knop) => {
+  knop.addEventListener("click", () => {
+    const doel = document.getElementById(knop.dataset.doel);
+    if (doel === ster) {
+      ster.classList.remove("draai");
+      void ster.getBBox();
+      ster.classList.add("draai");
+      [1568, 1976, 2349, 3136, 3951].forEach((f, i) => setTimeout(() => bel(f, 0.08), i * 70));
+    } else {
+      doel.classList.add("open");
+      [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => bel(f, 0.1), i * 110));
+    }
+    knop.classList.add("geopend");
+    geopend.add(knop);
+    strooiGlitter(knop);
+    toonLabel(knop.dataset.wens);
+    teller.textContent = geopend.size === verrassingen.length
+      ? "Je vond alle verrassingen. Vrolijk kerstfeest!"
+      : `${geopend.size} van ${verrassingen.length} verrassingen gevonden`;
+  });
+});
 
 // ---------- Muziekmodus: een liedje opnemen ----------
 const MAX_NOTEN = 80;
@@ -642,6 +695,7 @@ const muziekStatus = document.getElementById("muziek-status");
 const opnemenKnop = document.getElementById("opnemen");
 const afspelenKnop = document.getElementById("afspelen");
 const wissenKnop = document.getElementById("wissen");
+const partituurEigenKnop = document.getElementById("partituur-eigen");
 let muziekModus = false;
 let neemtOp = false;
 let opname = [];      // [{ n: "E5", t: 0 }, ...]
@@ -688,7 +742,7 @@ function startOpname() {
   opname = [];
   opnemenKnop.textContent = "Stop";
   opnemenKnop.classList.add("bezig");
-  afspelenKnop.disabled = wissenKnop.disabled = true;
+  afspelenKnop.disabled = wissenKnop.disabled = partituurEigenKnop.disabled = true;
   muziekStatus.textContent = "Opnemen. Tik je liedje op de ballen.";
   werkLiedjeBij();
 }
@@ -698,7 +752,7 @@ function stopOpname() {
   neemtOp = false;
   opnemenKnop.textContent = opname.length ? "Opnieuw opnemen" : "Opnemen";
   opnemenKnop.classList.remove("bezig");
-  afspelenKnop.disabled = wissenKnop.disabled = !opname.length;
+  afspelenKnop.disabled = wissenKnop.disabled = partituurEigenKnop.disabled = !opname.length;
   muziekStatus.textContent = opname.length
     ? `Je liedje heeft ${notenWoord(opname.length)}. Het gaat mee met je kaartje.`
     : "Nog geen noten opgenomen. Druk op Opnemen en tik op de ballen.";
@@ -800,6 +854,12 @@ function maakJukeboxRij({ naam, liedje }) {
   info.textContent = notenWoord(liedje.split(",").length);
   knop.append(titel, info);
   knop.setAttribute("aria-label", `${naam}: liedje afspelen`);
+  const partituurKnop = document.createElement("button");
+  partituurKnop.type = "button";
+  partituurKnop.className = "partituur-knop";
+  partituurKnop.textContent = "Geef partituur weer";
+  partituurKnop.setAttribute("aria-label", `Geef de partituur weer van ${naam}`);
+  partituurKnop.addEventListener("click", () => toonPartituur(liedje, naam));
   knop.addEventListener("click", () => {
     const speeltAl = knop.classList.contains("speelt");
     stopAfspelen();
@@ -807,11 +867,145 @@ function maakJukeboxRij({ naam, liedje }) {
     knop.classList.add("speelt");
     speel(liedje, () => knop.classList.remove("speelt"));
   });
-  li.append(knop);
+  li.append(knop, partituurKnop);
   return li;
 }
 
 laadJukebox();
+
+// ---------- Partituur: het liedje als noten op een notenbalk ----------
+// Een liedje bewaart alleen noot en starttijd. De notenwaarden (achtste, kwart, halve ...) worden
+// daaruit afgeleid: de meest voorkomende afstand tussen twee noten telt als een kwartnoot.
+const partituurVenster = document.getElementById("partituur");
+const partituurTitel = document.getElementById("partituur-titel");
+const partituurUitleg = document.getElementById("partituur-uitleg");
+const partituurNoten = document.getElementById("partituur-noten");
+const partituurSpeelKnop = document.getElementById("partituur-speel");
+const SVG_NS = "http://www.w3.org/2000/svg";
+const TOONLADDER = "CDEFGAB";
+const NOTENWAARDEN = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4]; // in kwartnoten
+let partituur = null; // { tekst, noten, elementen, timers, speelt }
+
+const stapVan = (n) => Number(n[1]) * 7 + TOONLADDER.indexOf(n[0]); // diatonische hoogte
+function svgEl(naam, attrs, ouder) {
+  const e = document.createElementNS(SVG_NS, naam);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  ouder?.append(e);
+  return e;
+}
+
+function notenMetWaarde(tekst) {
+  const noten = tekst.split(",").map((s) => { const [n, t] = s.split(":"); return { n, t: Number(t) }; });
+  const tussen = noten.slice(1).map((x, i) => x.t - noten[i].t).filter((d) => d > 40).sort((a, b) => a - b);
+  const kwart = Math.max(150, tussen.length ? tussen[Math.floor(tussen.length / 2)] : 500);
+  return noten.map((x, i) => {
+    const duur = i < noten.length - 1 ? noten[i + 1].t - x.t : kwart;
+    const r = Math.max(duur, 1) / kwart;
+    const waarde = NOTENWAARDEN.reduce((best, w) => (Math.abs(Math.log(w / r)) < Math.abs(Math.log(best / r)) ? w : best));
+    return { ...x, waarde };
+  });
+}
+
+function tekenNoot(svg, nt, y0) {
+  const S = 10; // afstand tussen twee lijnen; F5 ligt op de bovenste lijn
+  const stap = stapVan(nt.n);
+  const y = y0 + (38 - stap) * S / 2;
+  const g = svgEl("g", { class: "noot-groep" }, svg);
+  const lijn = (k) => svgEl("line", { x1: nt.x - 9, x2: nt.x + 9, y1: y0 + (38 - k) * S / 2, y2: y0 + (38 - k) * S / 2, stroke: "currentColor", "stroke-width": 1.2 }, g);
+  for (let k = 40; k <= stap; k += 2) lijn(k);  // hulplijntjes boven de balk
+  for (let k = 28; k >= stap; k -= 2) lijn(k);  // en eronder
+  const hol = nt.waarde >= 2;
+  svgEl("ellipse", { cx: nt.x, cy: y, rx: 5.6, ry: 4.1, transform: `rotate(-20 ${nt.x} ${y})`,
+    fill: hol ? "none" : "currentColor", stroke: "currentColor", "stroke-width": hol ? 1.7 : 1 }, g);
+  if (nt.waarde < 4) {
+    const omlaag = stap >= 34; // vanaf de middelste lijn (B4) gaat de stok naar beneden
+    const sx = omlaag ? nt.x - 5.1 : nt.x + 5.1;
+    const ey = omlaag ? y + 34 : y - 34;
+    svgEl("line", { x1: sx, x2: sx, y1: y, y2: ey, stroke: "currentColor", "stroke-width": 1.4 }, g);
+    const vlaggen = nt.waarde <= 0.25 ? 2 : nt.waarde <= 0.75 ? 1 : 0;
+    const r = omlaag ? -1 : 1;
+    for (let v = 0; v < vlaggen; v++) {
+      const vy = ey + r * v * 7;
+      svgEl("path", { d: `M${sx} ${vy} c 1 ${6 * r} 10 ${8 * r} 8 ${17 * r}`, fill: "none", stroke: "currentColor", "stroke-width": 1.8 }, g);
+    }
+  }
+  if ([0.75, 1.5, 3].includes(nt.waarde)) {
+    const opLijn = stap % 2 === 0;
+    svgEl("circle", { cx: nt.x + 10, cy: opLijn ? y - 3.5 : y, r: 1.8, fill: "currentColor" }, g);
+  }
+  const naam = svgEl("text", { x: nt.x, y: y0 + 64, class: "notennaam" }, g);
+  const bekend = noot(nt.n);
+  naam.textContent = bekend ? kortNaam(bekend) : nt.n;
+  return g;
+}
+
+function tekenPartituur(noten, breedte) {
+  const B = Math.round(Math.max(300, Math.min(740, breedte)));
+  const BOVEN = 46, REGEL = 120, START = 50;
+  const regels = [[]];
+  let x = START;
+  for (const nt of noten) {
+    const plaats = 22 + nt.waarde * 14;
+    if (x + plaats > B - 12 && regels.at(-1).length) { regels.push([]); x = START; }
+    regels.at(-1).push({ ...nt, x: x + 8 });
+    x += plaats;
+  }
+  const svg = svgEl("svg", { viewBox: `0 0 ${B} ${regels.length * REGEL + 6}`, role: "img",
+    "aria-label": `Partituur met ${notenWoord(noten.length)}` });
+  const elementen = [];
+  regels.forEach((regel, i) => {
+    const y0 = i * REGEL + BOVEN;
+    const balk = svgEl("g", { class: "notenbalk", color: "#22305a" }, svg);
+    for (let l = 0; l < 5; l++) svgEl("line", { x1: 4, x2: B - 4, y1: y0 + l * 10, y2: y0 + l * 10, stroke: "currentColor", "stroke-width": 1 }, balk);
+    svgEl("line", { x1: 4, x2: 4, y1: y0, y2: y0 + 40, stroke: "currentColor" }, balk);
+    const laatste = i === regels.length - 1;
+    if (laatste) svgEl("line", { x1: B - 9, x2: B - 9, y1: y0, y2: y0 + 40, stroke: "currentColor" }, balk);
+    svgEl("line", { x1: B - 4, x2: B - 4, y1: y0, y2: y0 + 40, stroke: "currentColor", "stroke-width": laatste ? 3.5 : 1 }, balk);
+    const sleutel = svgEl("text", { x: 8, y: y0 + 34, class: "solsleutel" }, balk);
+    sleutel.textContent = "\u{1D11E}"; // solsleutel
+    for (const nt of regel) elementen.push(tekenNoot(svg, nt, y0));
+  });
+  return { svg, elementen };
+}
+
+function stopPartituurSpel() {
+  if (!partituur) return;
+  partituur.timers.forEach(clearTimeout);
+  partituur.timers = [];
+  partituur.elementen.forEach((e) => e.classList.remove("actief"));
+  partituurSpeelKnop.textContent = "Afspelen";
+  if (partituur.speelt) { partituur.speelt = false; stopAfspelen(); }
+}
+
+function toonPartituur(tekst, titel) {
+  stopAfspelen();
+  const noten = notenMetWaarde(tekst);
+  partituurTitel.textContent = titel; // textContent: namen van bezoekers nooit als HTML tonen
+  partituurUitleg.textContent = `${notenWoord(noten.length)}. De notenwaarden zijn afgeleid uit hoe het liedje gespeeld werd; onder elke noot staat de naam.`;
+  partituurNoten.replaceChildren();
+  partituurVenster.showModal();
+  const { svg, elementen } = tekenPartituur(noten, partituurNoten.clientWidth);
+  partituurNoten.append(svg);
+  partituur = { tekst, noten, elementen, timers: [], speelt: false };
+  partituurSpeelKnop.focus();
+}
+
+partituurSpeelKnop.addEventListener("click", () => {
+  if (partituur.speelt) return stopPartituurSpel();
+  const p = partituur;
+  speel(p.tekst, () => { if (p.speelt) { p.speelt = false; stopPartituurSpel(); } });
+  p.speelt = true;
+  partituurSpeelKnop.textContent = "Stoppen";
+  p.noten.forEach((nt, i) => p.timers.push(setTimeout(() => {
+    p.elementen.forEach((e) => e.classList.remove("actief"));
+    p.elementen[i].classList.add("actief");
+    p.elementen[i].scrollIntoView({ block: "nearest", behavior: rustig ? "auto" : "smooth" });
+  }, nt.t)));
+});
+document.getElementById("partituur-sluit").addEventListener("click", () => partituurVenster.close());
+partituurVenster.addEventListener("close", stopPartituurSpel);
+partituurEigenKnop.addEventListener("click", () => toonPartituur(liedjeTekst(), "Jouw liedje"));
+document.getElementById("liedje-partituur").addEventListener("click", () => toonPartituur(liedjeTekst(), "Jouw liedje"));
 
 // ---------- Kaartje terug versturen ----------
 const form = document.getElementById("formulier");

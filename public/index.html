@@ -85,20 +85,35 @@
 
               <!-- cadeautjes -->
               <g class="cadeaus">
-                <rect x="60" y="334" width="56" height="40" fill="#efe4cc"/>
-                <rect x="56" y="326" width="64" height="12" rx="1.5" fill="#f7eedb"/>
-                <rect x="84" y="326" width="8" height="48" fill="url(#goud)"/>
-                <path d="M88 326 q-16 -14 -20 -4 q2 8 20 4 q16 -14 20 -4 q-2 8 -20 4z" fill="url(#goud)"/>
+                <g class="cadeau" id="cadeau-wit">
+                  <rect x="60" y="334" width="56" height="40" fill="#efe4cc"/>
+                  <rect x="84" y="334" width="8" height="40" fill="url(#goud)"/>
+                  <g class="deksel">
+                    <rect x="56" y="326" width="64" height="12" rx="1.5" fill="#f7eedb"/>
+                    <rect x="84" y="326" width="8" height="12" fill="url(#goud)"/>
+                    <path d="M88 326 q-16 -14 -20 -4 q2 8 20 4 q16 -14 20 -4 q-2 8 -20 4z" fill="url(#goud)"/>
+                  </g>
+                </g>
 
-                <rect x="178" y="340" width="50" height="34" fill="#1f4677"/>
-                <rect x="174" y="332" width="58" height="10" rx="1.5" fill="#28589a"/>
-                <rect x="199" y="332" width="8" height="42" fill="url(#goud)"/>
-                <rect x="178" y="353" width="50" height="7" fill="url(#goud)"/>
-                <path d="M203 332 q-13 -11 -16 -3 q2 6 16 3 q13 -11 16 -3 q-2 6 -16 3z" fill="url(#goud)"/>
+                <g class="cadeau" id="cadeau-blauw">
+                  <rect x="178" y="340" width="50" height="34" fill="#1f4677"/>
+                  <rect x="199" y="340" width="8" height="34" fill="url(#goud)"/>
+                  <rect x="178" y="353" width="50" height="7" fill="url(#goud)"/>
+                  <g class="deksel">
+                    <rect x="174" y="332" width="58" height="10" rx="1.5" fill="#28589a"/>
+                    <rect x="199" y="332" width="8" height="10" fill="url(#goud)"/>
+                    <path d="M203 332 q-13 -11 -16 -3 q2 6 16 3 q13 -11 16 -3 q-2 6 -16 3z" fill="url(#goud)"/>
+                  </g>
+                </g>
 
-                <rect x="122" y="352" width="34" height="22" fill="#a51b2d"/>
-                <rect x="120" y="347" width="38" height="8" rx="1.5" fill="#c42a3c"/>
-                <rect x="136" y="347" width="6" height="27" fill="#efe4cc"/>
+                <g class="cadeau" id="cadeau-rood">
+                  <rect x="122" y="352" width="34" height="22" fill="#a51b2d"/>
+                  <rect x="136" y="352" width="6" height="22" fill="#efe4cc"/>
+                  <g class="deksel">
+                    <rect x="120" y="347" width="38" height="8" rx="1.5" fill="#c42a3c"/>
+                    <rect x="136" y="347" width="6" height="8" fill="#efe4cc"/>
+                  </g>
+                </g>
               </g>
 
               <path id="ster" class="ster" d="M150 8 l8.5 17.5 19 2.5 -14 13.5 3.5 19 -17 -9 -17 9 3.5 -19 -14 -13.5 19 -2.5z" fill="url(#goud)"/>
@@ -112,6 +127,15 @@
             <button class="bal" type="button" style="--x:53.3%;--y:65.8%;--k:#e8b04a" data-noot="G5"   data-wens="Nieuwe plekken om samen te ontdekken."></button>
             <button class="bal" type="button" style="--x:71.7%;--y:75%;--k:#d8394a"   data-noot="A5"   data-wens="Meer spelletjesavonden. Wij doen mee."></button>
             <button class="bal" type="button" style="--x:25%;--y:80.3%;--k:#cfdde8"   data-noot="B5" data-wens="Dat 2027 je verrast, op de goede manier."></button>
+            <!-- Verrassingen: pas klikbaar als alle zeven wensen gevonden zijn -->
+            <button class="verrassing" type="button" hidden style="--x:50%;--y:9.5%;--b:18%;--h:15%" data-doel="ster" aria-label="Tik op de ster"
+              data-wens="Deze ster brandt voor jou. Op een stralend 2027!"></button>
+            <button class="verrassing" type="button" hidden style="--x:29.3%;--y:91.3%;--b:22%;--h:14%" data-doel="cadeau-wit" aria-label="Open het witte cadeautje"
+              data-wens="Een warme knuffel, in te ruilen bij het volgende bezoek."></button>
+            <button class="verrassing" type="button" hidden style="--x:67.7%;--y:92.3%;--b:20%;--h:12.5%" data-doel="cadeau-blauw" aria-label="Open het blauwe cadeautje"
+              data-wens="Een uitnodiging voor een spelletjesavond. Wij zorgen voor de chips."></button>
+            <button class="verrassing" type="button" hidden style="--x:46.3%;--y:94.6%;--b:14%;--h:8%" data-doel="cadeau-rood" aria-label="Open het rode cadeautje"
+              data-wens="Een extra stuk kerststronk, speciaal voor jou."></button>
           </div>
 
           <div class="tekst">
@@ -132,6 +156,7 @@
                 <button type="button" class="mk mk-rood" id="opnemen">Opnemen</button>
                 <button type="button" class="mk" id="afspelen" disabled>Afspelen</button>
                 <button type="button" class="mk" id="wissen" disabled>Wissen</button>
+                <button type="button" class="mk" id="partituur-eigen" disabled>Geef partituur weer</button>
               </div>
             </div>
 
@@ -179,6 +204,7 @@
               <div id="liedje-vol" class="liedje-vol" hidden>
                 <button type="button" class="mk" id="liedje-luister">Beluister</button>
                 <span id="liedje-info"></span>
+                <button type="button" class="tekstknop" id="liedje-partituur">Geef partituur weer</button>
                 <button type="button" class="tekstknop" id="liedje-weg">Niet meesturen</button>
               </div>
               <label class="vinkje" id="delen-label" hidden>
@@ -229,6 +255,19 @@
       <p class="jukebox-leeg" id="jukebox-leeg">Nog geen liedjes in de jukebox. Speel jij het eerste?</p>
     </section>
   </main>
+
+  <!-- Partituur van een liedje -->
+  <dialog class="partituur" id="partituur" aria-labelledby="partituur-titel">
+    <div class="partituur-blad">
+      <h2 class="partituur-titel" id="partituur-titel"></h2>
+      <p class="partituur-uitleg" id="partituur-uitleg"></p>
+      <div class="partituur-noten" id="partituur-noten"></div>
+      <div class="partituur-knoppen">
+        <button type="button" class="mk mk-rood" id="partituur-speel">Afspelen</button>
+        <button type="button" class="mk" id="partituur-sluit">Sluiten</button>
+      </div>
+    </div>
+  </dialog>
 
   <script src="/app.js" defer></script>
 </body>

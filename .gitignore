@@ -1,1 +1,7 @@
 .claude/settings.local.json
+
+# foto's van het gezin: pas toevoegen als deze repo privé is
+public/foto/
+
+# lokale sleutels
+.dev.vars

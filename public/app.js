@@ -6,33 +6,38 @@ const rustig = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ctx = canvas.getContext("2d");
   let vlokken = [];
 
+  // gewone schermresolutie volstaat voor vlokjes en scheelt op een telefoon tot negen keer zoveel pixels
   function maat() {
-    canvas.width = innerWidth * devicePixelRatio;
-    canvas.height = innerHeight * devicePixelRatio;
-    const aantal = Math.min(160, Math.round(innerWidth / 8));
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    const aantal = Math.min(120, Math.round(innerWidth / 9));
     vlokken = Array.from({ length: aantal }, () => ({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
-      r: (Math.random() * 2 + 0.5) * devicePixelRatio,
-      v: (Math.random() * 0.6 + 0.25) * devicePixelRatio,
+      r: Math.random() * 2 + 0.5,
+      v: Math.random() * 1.2 + 0.5,
       d: Math.random() * Math.PI * 2,
     }));
   }
 
-  function teken() {
+  let vorigBeeld = 0;
+  function teken(nu = 0) {
+    if (!rustig) requestAnimationFrame(teken);
+    if (nu && nu - vorigBeeld < 30) return; // 30 beelden per seconde is genoeg voor sneeuw
+    vorigBeeld = nu;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "rgba(240, 246, 252, 0.8)";
+    ctx.beginPath();
     for (const f of vlokken) {
-      ctx.beginPath();
+      ctx.moveTo(f.x + f.r, f.y);
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fill();
       if (rustig) continue;
-      f.d += 0.01;
+      f.d += 0.02;
       f.y += f.v;
-      f.x += Math.sin(f.d) * 0.35 * devicePixelRatio;
+      f.x += Math.sin(f.d) * 0.7;
       if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
     }
-    if (!rustig) requestAnimationFrame(teken);
+    ctx.fill();
   }
 
   addEventListener("resize", () => { maat(); if (rustig) teken(); });
@@ -333,11 +338,21 @@ const hint = document.getElementById("raam-hint");
 const ictx = ijs.getContext("2d");
 let open = false;
 
+// De wasem is van zichzelf wazig: één canvaspixel per schermpunt volstaat, ook op een scherp scherm.
+// Wat al schoon is, houden we bij in een rooster. Zo hoeft de browser het canvas nooit uit te lezen.
+const ROOSTER_B = 48, ROOSTER_H = 32;
+const rooster = new Uint8Array(ROOSTER_B * ROOSTER_H);
+let schoneVakjes = 0;
+let spons = null;
+
 function tekenWasem() {
   const r = ijs.getBoundingClientRect();
-  ijs.width = Math.round(r.width * devicePixelRatio);
-  ijs.height = Math.round(r.height * devicePixelRatio);
+  ijs.width = Math.round(r.width);
+  ijs.height = Math.round(r.height);
   const w = ijs.width, h = ijs.height;
+  rooster.fill(0);
+  schoneVakjes = 0;
+  spons = maakSpons(Math.max(46, w / 14) / 2);
 
   ictx.globalCompositeOperation = "source-over";
   const g = ictx.createLinearGradient(0, 0, 0, h);
@@ -350,7 +365,7 @@ function tekenWasem() {
   for (let i = 0; i < (w * h) / 900; i++) {
     ictx.fillStyle = `rgba(255,255,255,${Math.random() * 0.5})`;
     ictx.beginPath();
-    ictx.arc(Math.random() * w, Math.random() * h, Math.random() * 1.6 * devicePixelRatio, 0, Math.PI * 2);
+    ictx.arc(Math.random() * w, Math.random() * h, Math.random() * 1.6, 0, Math.PI * 2);
     ictx.fill();
   }
 
@@ -369,31 +384,43 @@ function tekenWasem() {
   ictx.restore();
 }
 
-function veeg(x0, y0, x1, y1) {
-  const s = devicePixelRatio;
-  ictx.globalCompositeOperation = "destination-out";
-  ictx.lineCap = "round";
-  ictx.lineJoin = "round";
-  ictx.strokeStyle = "rgba(0,0,0,1)";
-  ictx.lineWidth = Math.max(46, ijs.width / s / 14) * s;
-  ictx.filter = "blur(6px)";
-  ictx.beginPath();
-  ictx.moveTo(x0 * s, y0 * s);
-  ictx.lineTo(x1 * s, y1 * s);
-  ictx.stroke();
-  ictx.filter = "none";
+// Een zachte ronde veeg, één keer getekend en daarna telkens gestempeld.
+function maakSpons(straal) {
+  const c = document.createElement("canvas");
+  const buiten = straal + 6;
+  c.width = c.height = Math.ceil(buiten * 2);
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(buiten, buiten, straal - 6, buiten, buiten, buiten);
+  g.addColorStop(0, "#000");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, c.width, c.height);
+  return { beeld: c, straal, buiten };
 }
 
-let laatsteMeting = 0;
-function hoeveelSchoon() {
-  const { data } = ictx.getImageData(0, 0, ijs.width, ijs.height);
-  let schoon = 0, totaal = 0;
-  for (let i = 3; i < data.length; i += 4 * 37) {
-    totaal++;
-    if (data[i] < 90) schoon++;
+function veeg(x0, y0, x1, y1) {
+  ictx.globalCompositeOperation = "destination-out";
+  const stappen = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (spons.straal / 3)));
+  for (let i = 0; i <= stappen; i++) {
+    const x = x0 + ((x1 - x0) * i) / stappen, y = y0 + ((y1 - y0) * i) / stappen;
+    ictx.drawImage(spons.beeld, x - spons.buiten, y - spons.buiten);
+    markeerSchoon(x, y);
   }
-  return schoon / totaal;
 }
+
+function markeerSchoon(x, y) {
+  const vb = ijs.width / ROOSTER_B, vh = ijs.height / ROOSTER_H, s = spons.straal;
+  const k1 = Math.min(ROOSTER_B - 1, Math.floor((x + s) / vb)), r1 = Math.min(ROOSTER_H - 1, Math.floor((y + s) / vh));
+  for (let rij = Math.max(0, Math.floor((y - s) / vh)); rij <= r1; rij++) {
+    for (let kol = Math.max(0, Math.floor((x - s) / vb)); kol <= k1; kol++) {
+      const i = rij * ROOSTER_B + kol;
+      if (rooster[i] || Math.hypot((kol + 0.5) * vb - x, (rij + 0.5) * vh - y) > s) continue;
+      rooster[i] = 1;
+      schoneVakjes++;
+    }
+  }
+}
+const hoeveelSchoon = () => schoneVakjes / rooster.length;
 
 function openRaam() {
   if (open) return;
@@ -408,23 +435,26 @@ function openRaam() {
   hint.hidden = true;
   // een vrolijk loopje als welkom
   [1046.5, 1318.5, 1568, 2093].forEach((f, i) => setTimeout(() => bel(f, 0.12), i * 120));
-  setTimeout(() => { ijs.hidden = true; groeiRaam(); }, rustig ? 0 : 1300);
+  groeiRaam();
+  setTimeout(() => {
+    ijs.hidden = true;
+    ijs.width = ijs.height = 0; // geheugen vrijgeven
+    raam.classList.add("helder"); // nu pas beginnen de lichtjes en het bladgoud te bewegen
+  }, rustig ? 0 : 1300);
   nodigUitOmTeTikken();
 }
 
-// Op een telefoon groeit het raam na het vervagen van de wasem rustig mee met de inhoud.
+// Op een laag of smal scherm groeit het raam mee met de inhoud, zodat de boom en de cadeautjes
+// helemaal te zien zijn. De nieuwe hoogte geldt meteen; enkel het zichtbare stuk schuift open.
+// Zo moet de browser de bladzijde niet bij elk beeld opnieuw indelen.
 function groeiRaam() {
   const van = raam.offsetHeight;
   raam.classList.add("los");
-  const naar = raam.offsetHeight;
-  if (rustig || Math.abs(naar - van) < 2) return;
-  raam.style.height = `${van}px`;
-  raam.offsetHeight; // eerst de oude hoogte vastleggen
-  raam.style.transition = "height .7s cubic-bezier(.3, .7, .3, 1)";
-  raam.style.height = `${naar}px`;
-  const klaar = () => { raam.style.height = ""; raam.style.transition = ""; };
-  raam.addEventListener("transitionend", klaar, { once: true });
-  setTimeout(klaar, 900);
+  const verschil = raam.offsetHeight - van;
+  if (rustig || verschil < 2 || !raam.animate) return;
+  const tijd = { duration: 700, easing: "cubic-bezier(.3, .7, .3, 1)" };
+  raam.animate([{ clipPath: `inset(-150px -150px ${verschil}px)` }, { clipPath: "inset(-150px -150px 0px)" }], tijd);
+  document.querySelector(".vensterbank").animate([{ transform: `translateY(${-verschil}px)` }, { transform: "none" }], tijd);
 }
 
 let vorige = null;
@@ -446,11 +476,7 @@ ijs.addEventListener("pointermove", (e) => {
     if (audio) veegKlank(Math.hypot(p.x - vorige.x, p.y - vorige.y));
   }
   vorige = p;
-  const nu = performance.now();
-  if (nu - laatsteMeting > 250) {
-    laatsteMeting = nu;
-    if (hoeveelSchoon() > 0.42) openRaam();
-  }
+  if (hoeveelSchoon() > 0.42) openRaam();
 });
 const stopVegen = (e) => {
   veegStil();
@@ -470,6 +496,26 @@ const laden = document.getElementById("laden");
 const ladenTekst = document.getElementById("laden-tekst");
 const beginKnop = document.getElementById("begin");
 
+// De link in Telegram (/#luister=12-code) laat enkel dat ene liedje horen, om het te kunnen goedkeuren.
+const luisterLink = /^#luister=(\d+)-([0-9a-f]+)$/.exec(location.hash);
+let luisterLiedje = null;
+
+async function laadLuisterLiedje() {
+  const [, id, code] = luisterLink;
+  try {
+    const res = await fetch(`/api/berichten?luister=${id}&code=${code}`);
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error);
+    luisterLiedje = body.liedje;
+    ladenTekst.textContent = `Liedje van ${body.naam}`;
+    beginKnop.textContent = "Beluister";
+    beginKnop.hidden = false;
+    beginKnop.focus();
+  } catch (err) {
+    ladenTekst.textContent = err.message || "Het liedje laadt nu niet. Probeer het later opnieuw.";
+  }
+}
+
 async function laadAlles() {
   const lettertypes = document.fonts
     ? Promise.all([
@@ -482,6 +528,7 @@ async function laadAlles() {
   // bij een trage verbinding niet eeuwig wachten: dan met de reservelettertypes verder
   await Promise.race([lettertypes.catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
   maakAudio();
+  if (luisterLink) return laadLuisterLiedje();
   tekenWasem();
   ladenTekst.textContent = "Je kaartje is klaar.";
   beginKnop.hidden = false;
@@ -492,6 +539,7 @@ async function laadAlles() {
 beginKnop.addEventListener("click", () => {
   // deze klik ontgrendelt het geluid; het veeggeruis loopt al (stil), zodat het eerste vegen meteen klinkt
   ontgrendelAudio();
+  if (luisterLiedje) return speel(luisterLiedje);
   startVeegGeluid();
   startAchtergrond();
   document.body.classList.remove("laadt");
@@ -508,24 +556,43 @@ addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     const r = ijs.getBoundingClientRect();
-    if (Math.abs(r.width * devicePixelRatio - ijs.width) > 2 || Math.abs(r.height * devicePixelRatio - ijs.height) > 2) tekenWasem();
+    if (Math.abs(r.width - ijs.width) > 2 || Math.abs(r.height - ijs.height) > 2) tekenWasem();
   }, 150);
 });
 
 // ---------- Lichtjes langs de snoeren ----------
 (() => {
+  const NS = "http://www.w3.org/2000/svg";
   const groep = document.getElementById("lichtjes");
+  // De gloed zit in drie aparte lagen boven op de boom. Knipperen is dan enkel een laag
+  // doorzichtiger maken; de boom zelf hoeft niet opnieuw getekend te worden.
+  const lagen = [0, 1, 2].map(() => {
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 300 380");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("twinkel");
+    return svg;
+  });
+  let nr = 0;
   for (const snoer of document.querySelectorAll(".snoer")) {
     const lengte = snoer.getTotalLength();
     for (let d = 6; d < lengte - 3; d += 12) {
       const p = snoer.getPointAtLength(d);
-      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      const c = document.createElementNS(NS, "circle");
       c.setAttribute("cx", p.x.toFixed(1));
       c.setAttribute("cy", (p.y + 1.5).toFixed(1));
       c.setAttribute("r", "2.4");
       groep.append(c);
+      const gloed = c.cloneNode();
+      gloed.setAttribute("r", "7");
+      gloed.setAttribute("fill", "url(#lampgloed)");
+      const kern = c.cloneNode();
+      kern.setAttribute("fill", nr % 4 === 1 ? "#ffcf73" : "#fff3d6");
+      lagen[nr % 3].append(gloed, kern);
+      nr++;
     }
   }
+  groep.ownerSVGElement.after(...lagen);
 })();
 
 // ---------- Noten ----------
@@ -571,6 +638,8 @@ function nodigUitOmTeTikken() {
   }, 2600);
 }
 
+let laatsteBalTik = -Infinity;
+
 function zetNoot(bal, id) {
   const n = noot(id);
   bal.dataset.noot = id;
@@ -593,11 +662,16 @@ ballen.forEach((bal, i) => {
   knop.className = "noot-knop";
   knop.style.cssText = bal.style.cssText;
   knop.tabIndex = -1;
+  // aan welke kant van de bal het knopje staat, zodat het nergens op een andere bal valt
+  const KANT = ["r", "l", "r", "l", "o", "o", "o"];
+  if (KANT[i] !== "r") knop.classList.add(`kant-${KANT[i]}`);
   bal.after(knop);
   bal.nootKnop = knop;
   zetNoot(bal, bal.dataset.noot);
 
   knop.addEventListener("click", () => {
+    // vlak na een tik op een bal is dit bijna altijd een misser tijdens het spelen: dan niets veranderen
+    if (performance.now() - laatsteBalTik < 600) return;
     const volgende = NOTEN[(NOTEN.findIndex((n) => n.id === bal.dataset.noot) + 1) % NOTEN.length];
     zetNoot(bal, volgende.id);
     bel(volgende.freq, 0.14);
@@ -605,6 +679,7 @@ ballen.forEach((bal, i) => {
   });
 
   bal.addEventListener("click", () => {
+    laatsteBalTik = performance.now();
     clearInterval(uitnodiging);
     boom.classList.remove("wacht");
     bel(noot(bal.dataset.noot).freq);
@@ -716,7 +791,7 @@ function zetMuziekModus(aan) {
   if (!aan && neemtOp) stopOpname();
   werkAchtergrondBij();
   // op een telefoon: de opnameknoppen en de boom samen in beeld brengen
-  if (aan && matchMedia("(max-width: 760px)").matches) {
+  if (aan && matchMedia("(max-width: 760px), (max-width: 1199.98px) and (min-height: 761px)").matches) {
     muziekblad.scrollIntoView({ block: "start", behavior: rustig ? "auto" : "smooth" });
   }
 }
@@ -831,7 +906,8 @@ async function laadJukebox() {
   try {
     const res = await fetch("/api/berichten");
     if (!res.ok) throw new Error();
-    const { liedjes } = await res.json();
+    const { liedjes, botcontrole } = await res.json();
+    if (botcontrole) startBotcontrole(botcontrole);
     jukeboxLijst.replaceChildren(...liedjes.map(maakJukeboxRij));
     jukeboxLeeg.hidden = liedjes.length > 0;
     jukeboxLeeg.textContent = "Nog geen liedjes in de jukebox. Speel jij het eerste?";
@@ -1007,6 +1083,28 @@ partituurVenster.addEventListener("close", stopPartituurSpel);
 partituurEigenKnop.addEventListener("click", () => toonPartituur(liedjeTekst(), "Jouw liedje"));
 document.getElementById("liedje-partituur").addEventListener("click", () => toonPartituur(liedjeTekst(), "Jouw liedje"));
 
+// ---------- Botcontrole (Cloudflare Turnstile) ----------
+// De server geeft de openbare sleutel door als de controle aanstaat. Meestal merkt een bezoeker er niets van.
+let botWidget = null;
+let botcontroleGestart = false;
+
+function startBotcontrole(sitekey) {
+  if (botcontroleGestart) return;
+  botcontroleGestart = true;
+  const script = document.createElement("script");
+  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  script.onload = () => {
+    botWidget = turnstile.render("#botcontrole", { sitekey, language: "nl", appearance: "interaction-only" });
+  };
+  document.head.append(script);
+}
+
+// Geen foto's (nog niet ingesteld, of geblokkeerd)? Dan liever niemand dan figuren zonder hoofd.
+document.querySelectorAll(".persoon image").forEach((beeld) => {
+  beeld.addEventListener("error", () => { beeld.closest(".gezin").hidden = true; });
+  beeld.setAttribute("href", beeld.getAttribute("href")); // opnieuw laden, zodat een eerdere fout niet gemist wordt
+});
+
 // ---------- Kaartje terug versturen ----------
 const form = document.getElementById("formulier");
 const status = document.getElementById("status");
@@ -1036,6 +1134,14 @@ form.addEventListener("submit", async (e) => {
     data.liedjeDelen = delenVinkje.checked;
   }
 
+  if (botcontroleGestart) {
+    data.botcontrole = botWidget && turnstile.getResponse(botWidget);
+    if (!data.botcontrole) {
+      status.textContent = "We controleren nog even of je geen robot bent. Probeer het over enkele seconden opnieuw.";
+      return;
+    }
+  }
+
   const verstuur = form.querySelector(".verstuur");
   verstuur.disabled = true;
   verstuur.textContent = "Kaartje wordt verstuurd…";
@@ -1051,15 +1157,15 @@ form.addEventListener("submit", async (e) => {
     document.getElementById("stempel-datum").textContent =
       new Date().toLocaleDateString("nl-BE", { day: "2-digit", month: "2-digit", year: "numeric" });
     document.getElementById("bedankt-tekst").textContent = data.liedjeDelen
-      ? `Dankjewel, ${data.naam.trim()}! Je kaartje is aangekomen en je liedje staat in de jukebox.`
+      ? `Dankjewel, ${data.naam.trim()}! Je kaartje is aangekomen en je liedje komt in de jukebox zodra we het beluisterd hebben.`
       : `Dankjewel, ${data.naam.trim()}! Je kaartje is goed aangekomen.`;
     form.classList.add("verstuurd");
     fieldset.disabled = true;
     document.getElementById("bedankt").hidden = false;
     setTimeout(() => bel(196, 0.25), rustig ? 0 : 300); // de doffe tik van de stempel
-    if (data.liedjeDelen) laadJukebox();
   } catch (err) {
     status.textContent = `${err.message} Controleer je verbinding en probeer opnieuw.`;
+    if (botWidget) turnstile.reset(botWidget); // een controle geldt maar één keer
     verstuur.disabled = false;
     verstuur.textContent = "Kaartje versturen";
   }

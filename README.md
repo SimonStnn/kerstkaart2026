@@ -38,9 +38,12 @@ plukken wensen uit de kerstboom, spelen er een liedje op en sturen een kaartje t
 ## Projectstructuur
 
 ```
-public/                      de site: index.html, style.css, app.js
+public/                      de site: index.html, style.css, app.js (en _headers: beveiliging, geen zoekmachines)
 functions/api/berichten.js   POST /api/berichten  bewaart een kaartje (en eventueel een liedje)
-                             GET  /api/berichten  de jukebox: alleen naam + liedje, alleen als delen aangevinkt is
+                             GET  /api/berichten  de jukebox: alleen naam + liedje, alleen na goedkeuring
+functions/api/telegram.js    de bot: knoppen om een liedje goed te keuren of te weigeren
+functions/foto/[naam].js     de gezichten enkel voor de kaart zelf
+lib/telegram.js              gedeelde hulpjes voor de bot
 schema.sql                   de tabel, voor een nieuwe database
 migrations/0001_liedjes.sql  voegt de liedjeskolommen toe aan een oudere database
 seed/kerstliedjes.sql        drie voorbeeldliedjes voor de jukebox
@@ -52,7 +55,10 @@ De backend aanvaardt alleen dat formaat (maximaal 80 noten).
 ## Privacy
 
 - Berichten en herinneringen zijn **privé**: alleen leesbaar in de D1-console.
-- Een liedje komt alleen in de **openbare jukebox** als de afzender dat zelf aanvinkt (standaard uit). De jukebox toont dan enkel naam en liedje.
+- Een liedje komt alleen in de **openbare jukebox** als de afzender dat zelf aanvinkt (standaard uit) **en** wij het goedkeuren. De jukebox toont dan enkel naam en liedje.
+- Wie "delen" aanvinkt, stuurt het **hele kaartje** naar onze Telegram. Dat staat bij het vinkje. Andere kaartjes gaan nooit naar Telegram.
+- De **foto's** komen enkel in deze repo als die privé is. Op de site kan enkel de kaart ze laden. Wie de kaart bekijkt, kan er wel altijd een schermafdruk van maken.
+- Zoekmachines krijgen de vraag de site **niet** op te nemen.
 - De database staat in de **EU-jurisdictie**.
 
 ## Opnieuw opzetten op Cloudflare
@@ -65,6 +71,15 @@ De backend aanvaardt alleen dat formaat (maximaal 80 noten).
 3. **Database koppelen:** Pages-project → *Settings → Bindings → Add → D1 database*: variabele `DB`, database `kerstkaart2026`.
    Een binding werkt pas na de volgende deploy.
 4. **Voorbeeldliedjes (optioneel):** voer `seed/kerstliedjes.sql` uit in de D1-console.
+
+5. **Foto's:** `persoon-1.webp` en `persoon-2.webp` horen in `public/foto/`. Zet de repo eerst op **privé** en haal dan pas
+   `public/foto/` uit `.gitignore`. Zonder foto's toont de kaart geen mensen naast de boom.
+6. **Goedkeuring via Telegram:** Pages-project → *Settings → Variables and Secrets → Add*.
+   1. Voeg `TELEGRAM_TOKEN` toe (de token van @BotFather, versleuteld) en deploy opnieuw.
+   2. Open één keer https://kerstkaart2026.pages.dev/api/telegram en stuur daarna `/start` naar de bot.
+   3. De bot antwoordt met je chat-ID. Voeg die toe als `TELEGRAM_CHAT_ID` en deploy opnieuw.
+7. **Botcontrole (optioneel):** maak een widget op https://dash.cloudflare.com/?to=/:account/turnstile voor de hostnamen van de site.
+   Voeg `TURNSTILE_SITEKEY` en `TURNSTILE_SECRET` (versleuteld) toe en deploy opnieuw. De controle start pas als beide er staan.
 
 Bestond de database al vóór de liedjesfunctie? Voer dan eerst `migrations/0001_liedjes.sql` uit, vóór je deployt.
 
@@ -82,6 +97,9 @@ Doe stap 1 vóór stap 2, anders geeft Cloudflare een foutpagina.
 ```sql
 -- alle kaartjes, nieuwste eerst
 SELECT * FROM berichten ORDER BY aangemaakt DESC;
+
+-- liedjes die nog op goedkeuring wachten (0 = niet delen of geweigerd, 1 = in de jukebox, 2 = wacht)
+SELECT id, naam, liedje FROM berichten WHERE liedje_delen = 2;
 
 -- een liedje uit de jukebox halen (bv. op vraag van de afzender)
 UPDATE berichten SET liedje_delen = 0 WHERE id = 123;

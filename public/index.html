@@ -7,6 +7,7 @@
   <meta name="description" content="Een kerstkaartje voor jou.">
   <meta property="og:title" content="Er staat een kerstkaartje voor je klaar 🎄">
   <meta property="og:description" content="Veeg het raam schoon, pluk een wens uit de boom en stuur een kaartje terug.">
+  <meta name="robots" content="noindex, nofollow, noimageindex">
   <meta name="theme-color" content="#14213d">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,6 +54,9 @@
                 </linearGradient>
                 <radialGradient id="gloed">
                   <stop offset="0" stop-color="#ffc25e" stop-opacity=".55"/><stop offset="1" stop-color="#ffc25e" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="lampgloed">
+                  <stop offset="0" stop-color="#ffcf73" stop-opacity=".85"/><stop offset=".45" stop-color="#ffbe5a" stop-opacity=".35"/><stop offset="1" stop-color="#ffbe5a" stop-opacity="0"/>
                 </radialGradient>
                 <path id="laag1" d="M150 36 Q132.6 92.4 92.0 130 Q106.5 138 121.0 130 Q135.5 138 150.0 130 Q164.5 138 179.0 130 Q193.5 138 208.0 130 Q167.4 92.4 150 36Z"/>
                 <path id="laag2" d="M150 88 Q124.8 164.2 66.0 215 Q82.8 225 99.6 215 Q116.4 225 133.2 215 Q150.0 225 166.8 215 Q183.6 225 200.4 215 Q217.2 225 234.0 215 Q175.2 164.2 150 88Z"/>
@@ -127,6 +131,79 @@
             <button class="bal" type="button" style="--x:53.3%;--y:65.8%;--k:#e8b04a" data-noot="G5"   data-wens="Nieuwe plekken om samen te ontdekken."></button>
             <button class="bal" type="button" style="--x:71.7%;--y:75%;--k:#d8394a"   data-noot="A5"   data-wens="Meer spelletjesavonden. Wij doen mee."></button>
             <button class="bal" type="button" style="--x:25%;--y:80.3%;--k:#cfdde8"   data-noot="B5" data-wens="Dat 2027 je verrast, op de goede manier."></button>
+            <!-- Het gezin naast de boom: echte hoofden op getekende lichamen -->
+            <div class="gezin" role="img" aria-label="Een koppel van de familie Stijnen staat naast de kerstboom; hij houdt haar vast bij de heup">
+              <svg class="persoon" viewBox="0 0 120 360" aria-hidden="true">
+                <defs>
+                  <linearGradient id="pak-1" x1="0" x2="1">
+                    <stop offset="0" stop-color="#737980"/><stop offset=".55" stop-color="#9ba1a7"/><stop offset="1" stop-color="#666b71"/>
+                  </linearGradient>
+                </defs>
+                <g class="lichaam" transform="translate(60 82) scale(1.1 1.32) translate(-60 -82)">
+                  <ellipse cx="60" cy="292" rx="40" ry="6" fill="#000" opacity=".3"/>
+                  <!-- benen en schoenen -->
+                  <path d="M33 196 L58 196 L57 286 L41 286Z" fill="#6c7177"/>
+                  <path d="M62 196 L87 196 L79 286 L63 286Z" fill="#7b8086"/>
+                  <ellipse cx="47" cy="288" rx="12" ry="5" fill="#3b2a22"/>
+                  <ellipse cx="73" cy="288" rx="12" ry="5" fill="#3b2a22"/>
+                  <!-- armen en handen -->
+                  <path d="M26 110 Q15 150 19 196 L30 197 Q29 152 36 124Z" fill="url(#pak-1)"/>
+                  <path d="M88 108 Q104 116 116 138 Q122 148 128 156 L124 166 Q112 152 98 140 Q88 130 82 124Z" fill="url(#pak-1)"/>
+                  <circle cx="24" cy="201" r="6.5" fill="#f0c3a8"/>
+                  <!-- hals, hemd en jas -->
+                  <rect x="52" y="82" width="16" height="20" rx="4" fill="#ecbea3"/>
+                  <path d="M44 97 L60 130 L76 97Z" fill="#fbfbf8"/>
+                  <path d="M26 110 Q30 99 48 96 L60 130 L72 96 Q90 99 94 110 L96 202 L24 202Z" fill="url(#pak-1)"/>
+                  <path d="M48 96 L60 130 L53 133 L42 106Z" fill="#888e94"/>
+                  <path d="M72 96 L60 130 L67 133 L78 106Z" fill="#7f858b"/>
+                  <path d="M60 130 V202" stroke="#5b6066" stroke-width="1"/>
+                  <circle cx="60" cy="148" r="2" fill="#474b50"/>
+                  <circle cx="60" cy="166" r="2" fill="#474b50"/>
+                  <path d="M78 117 l10 -2 l-2.5 6.5z" fill="#e8cfa4"/>
+                  <!-- strik -->
+                  <path d="M60 103 L48 96.5 L48 109.5Z M60 103 L72 96.5 L72 109.5Z" fill="#e8cfa4"/>
+                  <circle cx="60" cy="103" r="2.8" fill="#d6b682"/>
+                </g>
+                <image href="/foto/persoon-1.webp" x="21" y="0" width="78" height="104" transform="rotate(4 60 96)"/>
+              </svg>
+              <svg class="persoon" viewBox="0 0 120 360" aria-hidden="true">
+                <defs>
+                  <linearGradient id="jurk-2" x1="0" x2="1">
+                    <stop offset="0" stop-color="#5e1527"/><stop offset=".5" stop-color="#8c2b40"/><stop offset="1" stop-color="#561223"/>
+                  </linearGradient>
+                  <linearGradient id="haar-2" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#7d5438"/><stop offset="1" stop-color="#5a3a26"/>
+                  </linearGradient>
+                </defs>
+                <g class="lichaam" transform="translate(60 82) scale(1.1 1.32) translate(-60 -82)">
+                  <ellipse cx="60" cy="292" rx="44" ry="6" fill="#000" opacity=".3"/>
+                  <!-- lang haar achter de schouders -->
+                  <path d="M26 60 Q15 120 23 178 Q33 184 44 174 Q37 132 42 100Z" fill="url(#haar-2)"/>
+                  <path d="M94 60 Q105 120 97 178 Q87 184 76 174 Q83 132 78 100Z" fill="url(#haar-2)"/>
+                  <!-- armen en handen -->
+                  <path d="M36 108 Q24 150 30 194 L38 195 Q38 152 44 120Z" fill="#f2c7ae"/>
+                  <path d="M84 108 Q96 150 90 194 L82 195 Q82 152 76 120Z" fill="#eebfa5"/>
+                  <circle cx="34" cy="199" r="6" fill="#f2c7ae"/>
+                  <circle cx="86" cy="199" r="6" fill="#eebfa5"/>
+                  <rect x="79" y="186" width="13" height="2.4" rx="1.2" fill="#e8c27a"/>
+                  <!-- hals en jurk -->
+                  <rect x="53" y="82" width="14" height="24" rx="4" fill="#efc2a8"/>
+                  <path d="M38 104 Q49 113 60 113 Q71 113 82 104 L85 150 L35 150Z" fill="url(#jurk-2)"/>
+                  <path d="M35 147 L85 147 Q96 220 103 292 L17 292 Q24 220 35 147Z" fill="url(#jurk-2)"/>
+                  <rect x="35" y="144" width="50" height="6" fill="#6b1a2d"/>
+                  <path d="M47 152 Q44 220 38 290 M60 152 V290 M73 152 Q76 220 82 290" stroke="#4d0f1e" stroke-width="1" fill="none" opacity=".45"/>
+                  <path d="M42 112 Q60 124 78 112" stroke="#4d0f1e" stroke-width="1" fill="none" opacity=".5"/>
+                  <!-- haar dat over de schouders valt -->
+                  <path d="M33 92 Q28 128 36 152 Q44 140 45 104Z" fill="url(#haar-2)"/>
+                  <path d="M87 92 Q92 128 84 152 Q76 140 75 104Z" fill="url(#haar-2)"/>
+                  <!-- zijn hand komt achter haar rug door en rust op haar verre heup -->
+                  <rect x="81" y="147" width="7" height="10" rx="1.5" fill="#7b8086"/>
+                  <path d="M82 150 Q74 145 64 147 Q60 149 63 153 Q71 156 82 156Z" fill="#f0c3a8"/>
+                  <path d="M64 148.5 h4 M64.5 151.5 h4.5" stroke="#c99a80" stroke-width=".7"/>
+                </g>
+                <image href="/foto/persoon-2.webp" x="21" y="0" width="78" height="106" transform="rotate(-4 60 98)"/>
+              </svg>
+            </div>
             <!-- Verrassingen: pas klikbaar als alle zeven wensen gevonden zijn -->
             <button class="verrassing" type="button" hidden style="--x:50%;--y:9.5%;--b:18%;--h:15%" data-doel="ster" aria-label="Tik op de ster"
               data-wens="Deze ster brandt voor jou. Op een stralend 2027!"></button>
@@ -209,7 +286,7 @@
               </div>
               <label class="vinkje" id="delen-label" hidden>
                 <input type="checkbox" id="liedje-delen">
-                <span>Zet mijn liedje met mijn naam in de jukebox, zodat iedereen die deze kaart opent het kan beluisteren.</span>
+                <span>Zet mijn liedje met mijn naam in de jukebox, zodat iedereen die deze kaart opent het kan beluisteren. We luisteren eerst zelf: daarvoor krijgen we je hele kaartje via Telegram.</span>
               </label>
             </div>
           </div>
@@ -236,6 +313,7 @@
 
             <p class="adres">Aan<br><span>familie Stijnen</span></p>
 
+            <div id="botcontrole"></div>
             <button type="submit" class="verstuur">Kaartje versturen</button>
             <p id="status" class="status" role="status" aria-live="polite"></p>
             <div id="bedankt" class="bedankt" hidden>

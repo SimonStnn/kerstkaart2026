@@ -15,7 +15,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; background: var(--nacht); }
 [hidden] { display: none !important; }
 
 body {
@@ -23,9 +23,10 @@ body {
   min-height: 100vh;
   font: 1.0625rem/1.55 var(--tekst);
   color: var(--ijs);
-  background: linear-gradient(var(--nacht-diep), var(--nacht) 40%, #1c2d52) fixed;
   overflow-x: hidden;
 }
+/* eigen laag in plaats van een "fixed" achtergrond: die wordt bij het scrollen telkens opnieuw getekend */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(var(--nacht-diep), var(--nacht) 40%, #1c2d52); }
 
 /* ---------- Laadscherm ---------- */
 .laden {
@@ -97,8 +98,9 @@ main { position: relative; z-index: 1; overflow-x: clip; } /* de (nog onzichtbar
 }
 
 .raam {
+  --stijl: 60%; /* plaats van de middenstijl: links de boom met het gezin, rechts de tekst */
   position: relative;
-  width: min(1040px, 94vw);
+  width: min(1240px, 94vw);
   height: min(76vh, 640px);
   border: 20px solid var(--kozijn);
   border-radius: 4px 4px 0 0;
@@ -108,13 +110,14 @@ main { position: relative; z-index: 1; overflow-x: clip; } /* de (nog onzichtbar
     0 30px 80px rgba(0, 0, 0, .55),
     0 0 140px rgba(255, 182, 72, .18);
   overflow: hidden;
+  overflow: clip; /* anders kan scrollIntoView de inhoud binnen het raam verschuiven */
   background: var(--kers);
 }
 
 /* Kozijn: middenstijl en de diepte van de dagkant, boven alles */
 .kozijn { position: absolute; inset: 0; pointer-events: none; z-index: 3; box-shadow: inset 0 8px 18px rgba(0, 0, 0, .45), inset 0 -2px 6px rgba(0, 0, 0, .25); }
 .kozijn::before {
-  content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 14px; translate: -50% 0;
+  content: ""; position: absolute; left: var(--stijl); top: 0; bottom: 0; width: 14px; translate: -50% 0;
   background: linear-gradient(90deg, #d4dce2, #f6f8fa 40%, #e2e8ed);
   box-shadow: 0 0 0 1px #b9c4cd, 4px 0 10px rgba(0, 0, 0, .25);
 }
@@ -130,7 +133,7 @@ main { position: relative; z-index: 1; overflow-x: clip; } /* de (nog onzichtbar
 /* Vensterbank met een hoopje sneeuw */
 .vensterbank {
   position: relative;
-  width: min(1084px, 97vw);
+  width: min(1284px, 97vw);
   height: 22px;
   background: linear-gradient(#f8fafb, #d6dee4);
   border-radius: 3px;
@@ -157,10 +160,12 @@ main { position: relative; z-index: 1; overflow-x: clip; } /* de (nog onzichtbar
 .binnen {
   --vloer: 86%;
   position: absolute; inset: 0;
+  container-type: inline-size; /* de boom meet zich aan het raam, niet aan het scherm */
   display: grid;
-  grid-template-columns: 1fr 1fr; /* de middenstijl van het raam valt precies tussen boom en tekst */
+  grid-template-columns: var(--stijl) minmax(0, 1fr); /* de middenstijl van het raam valt precies tussen boom en tekst */
+  grid-template-rows: minmax(0, 1fr); /* nooit hoger dan het raam: anders zakt de boom met de cadeautjes onder de rand */
   align-items: center;
-  padding: 2rem clamp(1.5rem, 4vw, 3.5rem) 0;
+  padding: 2rem 0 0;
   background:
     /* hoeken iets donkerder */
     radial-gradient(ellipse 85% 75% at 50% 40%, transparent 55%, rgba(40, 0, 10, .5)),
@@ -183,19 +188,46 @@ main { position: relative; z-index: 1; overflow-x: clip; } /* de (nog onzichtbar
           mask: linear-gradient(rgba(0, 0, 0, .9), rgba(0, 0, 0, .4));
 }
 
-.boom { position: relative; align-self: end; justify-self: center; height: min(90%, 52vw); aspect-ratio: 300 / 380; min-height: 0; margin-bottom: 1%; }
-.boom svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.boom-gloed { opacity: 0; transition: opacity 1.5s ease; }
-.raam.open .boom-gloed { opacity: 1; }
+/* De boom is zo groot als past naast het gezin. --groep is de breedte van boom en mensen samen,
+   uitgedrukt in de hoogte van de boom: met enkel het koppel 1.06, met drie mensen aan elke kant 1.62.
+   --ruimte is de breedte waarin de groep moet passen. */
+.boom {
+  --groep: 1.06;
+  --ruimte: 57cqw;
+  --hoogst: 480px;
+  position: relative; align-self: end; justify-self: center;
+  height: min(88%, var(--hoogst), var(--ruimte) / var(--groep));
+  aspect-ratio: 300 / 380; min-height: 0; margin: 0 0 1% 0;
+  translate: -14% 0; /* staat er enkel rechts iemand, dan schuift de boom wat naar links */
+}
+.boom:has(.gezin-links) { --groep: 1.62; translate: none; }
+.boom > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.boom > .twinkel { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.raam.open .twinkel { opacity: 1; }
+.raam.helder .twinkel { animation: twinkel 2.6s ease-in-out infinite; }
+.raam.helder .twinkel:nth-of-type(3) { animation-delay: .9s; }
+.raam.helder .twinkel:nth-of-type(4) { animation-delay: 1.7s; }
+
+/* Het gezin staat naast de boom, op dezelfde vloer: rechts .gezin, links .gezin.gezin-links.
+   Aan elke kant is plaats voor drie; wie erbij komt, staat telkens een stukje over de vorige. */
+.gezin {
+  position: absolute; left: 80%; bottom: .5%; height: 68%;
+  display: flex; align-items: flex-end;
+  pointer-events: none;
+}
+.gezin-links { left: auto; right: 80%; }
+.persoon { display: block; height: 100%; width: auto; aspect-ratio: 120 / 360; overflow: visible; }
+.gezin .persoon:nth-child(2) { translate: -30% 0; }
+.gezin .persoon:nth-child(3) { translate: -60% 0; }
+.gezin-links .persoon:nth-child(n) { translate: none; }
+.gezin-links .persoon:nth-last-child(2) { translate: 30% 0; }
+.gezin-links .persoon:nth-last-child(3) { translate: 60% 0; }
 
 .ster { transform-origin: 150px 36px; filter: saturate(.25) brightness(.75); transition: filter .8s ease; }
 .ster.aan { filter: drop-shadow(0 0 6px #ffd27a) drop-shadow(0 0 18px rgba(255, 190, 90, .8)); animation: ster-pop .8s cubic-bezier(.3, 1.8, .5, 1); }
 
 .lichtjes circle { fill: #fff3d6; opacity: .3; }
 .lichtjes circle:nth-child(4n+2) { fill: #ffcf73; }
-.raam.open .lichtjes circle { opacity: 1; filter: drop-shadow(0 0 2px #ffcf73) drop-shadow(0 0 5px rgba(255, 190, 90, .8)); animation: twinkel 2.6s ease-in-out infinite; }
-.raam.open .lichtjes circle:nth-child(3n) { animation-delay: .9s; }
-.raam.open .lichtjes circle:nth-child(3n+1) { animation-delay: 1.7s; }
 
 /* Kerstballen: glanzend glas met een gouden dopje */
 .bal {
@@ -238,10 +270,10 @@ main { position: relative; z-index: 1; overflow-x: clip; } /* de (nog onzichtbar
 .bal.geplukt { filter: saturate(1.15) brightness(1.08); }
 
 /* ---------- Tekst ---------- */
-.tekst { position: relative; z-index: 1; align-self: center; max-width: 30rem; color: var(--papier); padding: 0 0 12% clamp(1.75rem, 4vw, 3.25rem); }
+.tekst { position: relative; z-index: 1; align-self: center; max-width: 30rem; color: var(--papier); padding: 0 1.5rem 12% clamp(1.75rem, 4vw, 3.25rem); }
 
 h1 {
-  font: 400 clamp(2.6rem, 6.4vw, 5rem)/.98 var(--display);
+  font: 400 clamp(2rem, 5.8cqw, 5rem)/.98 var(--display);
   letter-spacing: -.005em;
   margin: 0 0 .7rem;
   /* bladgoud */
@@ -250,9 +282,9 @@ h1 {
   -webkit-background-clip: text;
           background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 0 rgba(70, 5, 15, .75)) drop-shadow(0 0 24px rgba(255, 190, 90, .25));
+  filter: drop-shadow(0 2px 0 rgba(70, 5, 15, .75));
 }
-.raam.open h1 { animation: bladgoud 2.4s .4s ease both; }
+.raam.helder h1 { animation: bladgoud 1.8s ease both; }
 
 .ondertitel { font-size: 1.2rem; margin: 0 0 1.5rem; color: #f8ecd6; }
 
@@ -402,6 +434,11 @@ h1 {
   cursor: pointer;
 }
 .noot-knop:hover { background: #fff; }
+/* snel na elkaar tikken mag niet inzoomen (dubbeltik) of vertragen */
+.bal, .noot-knop, .verrassing { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* knopjes die rechts op een andere bal zouden vallen, staan links of eronder */
+.noot-knop.kant-l { left: calc(var(--x) - 6.8%); translate: -100% -50%; }
+.noot-knop.kant-o { left: var(--x); top: calc(var(--y) + 6.8%); translate: -50% 0; }
 .boom.muziek .noot-knop { display: block; }
 .boom.muziek .bal::after { animation: none; }
 
@@ -582,8 +619,43 @@ h1 {
 @keyframes bladgoud { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes label-wip { 0% { rotate: 6deg; } 100% { rotate: -1.5deg; } }
 
+/* ---------- Laag venster (laptop, gsm op zijn kant) ---------- */
+@media (min-width: 761px) and (max-height: 760px) {
+  .scene { min-height: 100svh; padding: 3.6rem 1rem 1.2rem; }
+  .raam { height: clamp(360px, 100svh - 9rem, 640px); border-width: 14px; }
+  .tekst { padding-bottom: 1rem; }
+  h1 { font-size: clamp(2rem, min(5.8cqw, 11vh), 5rem); margin-bottom: .5rem; }
+  .ondertitel { font-size: 1.05rem; margin-bottom: .8rem; }
+  .label { margin-bottom: .8rem; padding-top: .7rem; padding-bottom: .7rem; }
+  .label-wens { font-size: 1.15rem; }
+  .handtekening { margin-bottom: .7rem; }
+  .naar-muziek, .naar-kaartje { padding: .5rem 1rem; font-size: .95rem; }
+  .raam-hint { margin-top: .9rem; }
+  .raam.muziek .ondertitel, .raam.muziek .muziekblad-titel { display: none; }
+  .raam.muziek h1 { font-size: 2rem; }
+  .muziekblad { margin-bottom: .8rem; padding: .7rem .9rem; }
+}
+
+/* laag én smal: de tekst krijgt wat meer plaats */
+@media (min-width: 761px) and (max-width: 900px) and (max-height: 760px) {
+  .raam { --stijl: 54%; }
+  .boom { --ruimte: 51cqw; }
+}
+
+/* gsm op zijn kant */
+@media (min-width: 761px) and (max-height: 480px) {
+  .scene { padding-top: 3rem; } /* onder de geluidsknoppen */
+  .raam { height: 344px; border-width: 10px; }
+  .binnen { padding-top: .5rem; }
+  .tekst { padding-bottom: .4rem; }
+  h1, .raam.muziek h1 { font-size: 1.6rem; margin-bottom: .3rem; }
+  .ondertitel { font-size: .95rem; margin-bottom: .5rem; }
+  .label { margin-bottom: .5rem; padding-top: .5rem; padding-bottom: .5rem; }
+  .handtekening { margin-bottom: .4rem; }
+}
+
 /* ---------- Mobiel ---------- */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1199.98px) and (min-height: 761px) {
   .scene { padding: 3.6rem .6rem 2rem; min-height: 100svh; }
   /* dicht: het raam past op het scherm, zodat je kunt vegen zonder te scrollen */
   .raam { width: 100%; height: calc(100svh - 10rem); min-height: 380px; border-width: 10px; }
@@ -593,7 +665,7 @@ h1 {
   .binnen {
     --vloer: 200%; /* de vloer hangt op een smal scherm onder de boom zelf (zie .boom::before) */
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
+    grid-template-rows: none;
     gap: .4rem;
     padding: 1.2rem 1rem 0;
     text-align: center;
@@ -623,7 +695,10 @@ h1 {
   .naar-muziek, .naar-kaartje { padding: .5rem 1rem; font-size: .95rem; }
   /* muziekmodus op een smal scherm: tekst compact, zodat de boom groot genoeg blijft om op te spelen */
   .raam.muziek h1 { font-size: 1.7rem; margin-bottom: .4rem; }
-  .noot-knop { min-height: 28px; font-size: .8rem; }
+  /* het knopje iets verder van de bal, zodat een snelle tik op de bal het niet raakt */
+  .noot-knop { left: calc(var(--x) + 8.5%); min-height: 28px; font-size: .8rem; }
+  .noot-knop.kant-l { left: calc(var(--x) - 8.5%); }
+  .noot-knop.kant-o { left: var(--x); top: calc(var(--y) + 7.5%); }
   .raam.muziek .ondertitel, .raam.muziek .handtekening, .raam.muziek .naar-kaartje, .raam.muziek .muziekblad-titel { display: none; }
   .raam.muziek .muziekblad { margin-bottom: .6rem; padding: .6rem .7rem; rotate: 0deg; }
   .raam.muziek .muziekblad-status { min-height: 0; margin-bottom: .5rem; font-size: .85rem; }
@@ -631,9 +706,26 @@ h1 {
   .raam.muziek .naar-muziek { padding: .35rem .9rem; font-size: .85rem; }
   .handtekening { margin-bottom: .6rem; }
   /* de boom past zich aan de hoogte aan die onder de tekst overblijft */
-  .boom { height: auto; width: min(100%, 340px, 52svh * 300 / 380); margin: 0 auto 1rem; }
-  .bal { width: 12.5%; }
+  .boom { --ruimte: 96cqw; --hoogst: 50svh; height: min(var(--hoogst), var(--ruimte) / var(--groep)); margin: 0 auto 1rem; }
   .kozijn { display: none; } /* op een smal scherm: één ruit */
+}
+
+/* tablet of half venster: zelfde opbouw, maar met een brede ruit */
+@media (min-width: 761px) and (max-width: 1199.98px) and (min-height: 761px) {
+  .raam { width: min(900px, 94vw); border-width: 16px; }
+  h1 { font-size: clamp(2.6rem, 8cqw, 4.2rem); }
+  .ondertitel { font-size: 1.15rem; }
+  .label { width: 24rem; }
+}
+
+/* ---------- Gsm ---------- */
+@media (max-width: 760px) {
+  .boom { --ruimte: 92cqw; --hoogst: 44svh; }
+  .bal { width: 13.5%; } /* iets groter om op te tikken */
+  /* voor zes mensen naast de boom is een gsm te smal: dan staat het gezin op een rij vooraan op de vloer */
+  .boom:has(.gezin-links) { --groep: .95; margin-bottom: calc(48cqw + 1.2rem); }
+  .boom:has(.gezin-links) .gezin { bottom: auto; top: 101%; left: 50%; height: 48cqw; margin-left: -1.5cqw; }
+  .boom:has(.gezin-links) .gezin-links { left: auto; right: 50%; margin: 0 -1.5cqw 0 0; }
 
   .postkaart { transform: none; }
   .postkaart fieldset { grid-template-columns: 1fr; }
@@ -642,6 +734,15 @@ h1 {
   .zegel { width: 56px; }
   .links { padding-top: 4.5rem; }
   .verstuur { width: 100%; }
+}
+
+/* laag gsm-scherm: titel kleiner, zodat de boom met de cadeautjes op het scherm past */
+@media (max-width: 760px) and (max-height: 700px) {
+  .scene { padding-top: 3.2rem; }
+  .binnen { padding-top: .8rem; }
+  h1 { font-size: 2rem; margin-bottom: .3rem; }
+  .ondertitel { font-size: .95rem; margin-bottom: .4rem; }
+  .label { padding-top: .5rem; padding-bottom: .5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

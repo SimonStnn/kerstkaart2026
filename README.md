@@ -39,6 +39,8 @@ plukken wensen uit de kerstboom, spelen er een liedje op en sturen een kaartje t
 
 ```
 public/                      de site: index.html, style.css, app.js (en _headers: beveiliging, geen zoekmachines)
+public/gezin.js              het gezin rond de boom: zes figuren in kersttruien, elk met een actie bij een tik
+public/foto/                 de zes gezichten (persoon-1 t/m 6), zonder extra gegevens zoals locatie
 functions/api/berichten.js   POST /api/berichten  bewaart een kaartje (en eventueel een liedje)
                              GET  /api/berichten  de jukebox: alleen naam + liedje, alleen na goedkeuring
 functions/api/telegram.js    de bot: knoppen om een liedje goed te keuren of te weigeren
@@ -57,7 +59,7 @@ De backend aanvaardt alleen dat formaat (maximaal 80 noten).
 - Berichten en herinneringen zijn **privé**: alleen leesbaar in de D1-console.
 - Een liedje komt alleen in de **openbare jukebox** als de afzender dat zelf aanvinkt (standaard uit) **en** wij het goedkeuren. De jukebox toont dan enkel naam en liedje.
 - Wie "delen" aanvinkt, stuurt het **hele kaartje** naar onze Telegram. Dat staat bij het vinkje. Andere kaartjes gaan nooit naar Telegram.
-- De **foto's** komen enkel in deze repo als die privé is. Op de site kan enkel de kaart ze laden. Wie de kaart bekijkt, kan er wel altijd een schermafdruk van maken.
+- De **foto's** staan met toestemming van iedereen erop in deze repo. Op de site kan enkel de kaart ze laden. Wie de kaart bekijkt, kan er wel altijd een schermafdruk van maken; wie toegang heeft tot de repo, kan ze downloaden.
 - Zoekmachines krijgen de vraag de site **niet** op te nemen.
 - De database staat in de **EU-jurisdictie**.
 
@@ -72,8 +74,8 @@ De backend aanvaardt alleen dat formaat (maximaal 80 noten).
    Een binding werkt pas na de volgende deploy.
 4. **Voorbeeldliedjes (optioneel):** voer `seed/kerstliedjes.sql` uit in de D1-console.
 
-5. **Foto's:** `persoon-1.webp` en `persoon-2.webp` horen in `public/foto/`. Zet de repo eerst op **privé** en haal dan pas
-   `public/foto/` uit `.gitignore`. Zonder foto's toont de kaart geen mensen naast de boom.
+5. **Foto's:** de zes gezichten staan in `public/foto/` en gaan mee met elke deploy. Ontbreekt er een, dan toont de kaart
+   niemand rond de boom.
 6. **Goedkeuring via Telegram:** Pages-project → *Settings → Variables and Secrets → Add*.
    1. Voeg `TELEGRAM_TOKEN` toe (de token van @BotFather, versleuteld) en deploy opnieuw.
    2. Open één keer https://kerstkaart2026.pages.dev/api/telegram en stuur daarna `/start` naar de bot.

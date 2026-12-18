@@ -1099,12 +1099,6 @@ function startBotcontrole(sitekey) {
   document.head.append(script);
 }
 
-// Geen foto's (nog niet ingesteld, of geblokkeerd)? Dan liever niemand dan figuren zonder hoofd.
-document.querySelectorAll(".persoon image").forEach((beeld) => {
-  beeld.addEventListener("error", () => { beeld.closest(".gezin").hidden = true; });
-  beeld.setAttribute("href", beeld.getAttribute("href")); // opnieuw laden, zodat een eerdere fout niet gemist wordt
-});
-
 // ---------- Kaartje terug versturen ----------
 const form = document.getElementById("formulier");
 const status = document.getElementById("status");
@@ -1137,7 +1131,7 @@ form.addEventListener("submit", async (e) => {
   if (botcontroleGestart) {
     data.botcontrole = botWidget && turnstile.getResponse(botWidget);
     if (!data.botcontrole) {
-      status.textContent = "We controleren nog even of je geen robot bent. Probeer het over enkele seconden opnieuw.";
+      status.textContent = "Vink eerst ‘Ik ben geen robot’ aan. Zie je geen vakje? Wacht dan even en probeer opnieuw.";
       return;
     }
   }
